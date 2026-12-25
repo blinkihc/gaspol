@@ -67,8 +67,8 @@ function meet(p, sp = topSpeed(p)) { // the first place where this kid can reach
 }
 // A kick starts with the leg going back; the ball leaves when the foot arrives.
 function begin(p, kind, a, b) {
-  if (p.act) return; const m = mate(p), d = dirOf(p.team), at = kind === 'shoot' ? [d * FX, 0] : [m.x + m.vx * .3 + (kind === 'lob' ? d * 2.2 : 0), m.z + m.vz * .3];
-  p.act = { kind, a, b, t: tune.kick_wind, aim: Math.atan2(at[0] - p.x, at[1] - p.z) }; setAnim(p, 'kick');
+  if (p.act) return; if (p.role && p.anim === 'dive') return; const m = mate(p), d = dirOf(p.team), at = kind === 'shoot' ? [d * FX, 0] : [m.x + m.vx * .3 + (kind === 'lob' ? d * 2.2 : 0), m.z + m.vz * .3];
+  p.act = { kind, a, b, t: p.role ? tune.keep_wind : tune.kick_wind, aim: Math.atan2(at[0] - p.x, at[1] - p.z) }; setAnim(p, p.role ? (kind === 'lob' ? 'punt' : 'throw') : 'kick');
 }
 function stepAct(p, dt) {
   const k = p.act; if (!k) return; if (state.ball.owner !== p || p.stun > 0) { p.act = null; return; } k.t -= dt; if (k.t > 0) return;
@@ -82,34 +82,41 @@ function openMate(p) { // the field kid with the most room and a clear line
 }
 function keep(p, dt) {
   const s = state, b = s.ball, d = dirOf(p.team), line = -d * FX, k = b.shot, x0 = Math.abs(b.x - line); p.run = false;
-  if (b.owner === p) { p.think -= dt; if (p.think <= 0) begin(p, dist(p, openMate(p)) > 11 ? 'lob' : 'pass', 0, 0); return; }
+  if (b.owner === p) { p.mx = p.mz = 0; p.think -= dt; if (p.act) return; if (p.anim === 'hold') { const m = openMate(p); turn(p, Math.atan2(m.x - p.x, m.z - p.z), 4, dt); } if (p.think <= 0) begin(p, dist(p, openMate(p)) > 11 ? 'lob' : 'pass', 0, 0); return; }
   if (p.anim === 'dive') return;
   if (k && k.team !== p.team) {
     if (p.seen !== k) { p.seen = k; p.react = (k.kind === 'shot' ? tune.keep_react : tune.keep_react_bike) * (.85 + rng() * .4); }
     const t = (p.x - b.x) / (b.vx || .01); if ((k.age || 0) < p.react || t < 0) return; const z = b.z + b.vz * t, gap = z - p.z;
     if (Math.abs(z) > GZ + .7) return;
-    if (Math.abs(gap) > .4 && t < .5) { setAnim(p, 'dive'); const way = Math.sign(gap); p.side = -way * d; p.face = d * Math.PI / 2; p.vx = d * .6; p.vz = clamp((Math.abs(gap) - .45) / Math.max(t, .06), 1.5, tune.keep_dive) * way; p.noBall = 0; return; } // side: which arm leads, seen from the keeper
+    if (Math.abs(gap) > .4 && t < .5) { setAnim(p, 'dive'); const way = Math.sign(gap); p.side = -way * d; p.face = d * Math.PI / 2; p.vx = d * .6; p.jump = clamp((b.y + b.vy * t - 9 * t * t - .55) * .75, .1, .62); p.vz = clamp((Math.abs(gap) - .45) / Math.max(t, .06), 1.5, tune.keep_dive) * way; p.noBall = 0; return; } // side: which arm leads, seen from the keeper
     p.run = true; goToExact(p, p.x, z); return;
   }
   const loose = !b.owner && !k && x0 < 4 && Math.abs(b.z) < 3.8 && b.y < 1.6 && !(b.passTo && b.passTo.team === p.team), first = loose && s.players.every(q => q.role || dist(q, b) > dist(p, b) * .8);
-  if (first) { p.run = true; const m = meet(p); goToExact(p, m.x, m.z); return; }
+  if (first && Math.abs(meet(p).x - line) < 4.2) { p.run = true; const m = meet(p); goToExact(p, m.x, m.z); return; }
   const threat = b.owner && b.owner.team !== p.team && x0 < 6, out = clamp(x0 * .13, .55, 1.3) + (threat ? clamp((6 - x0) * .32, 0, 1.1) : 0); // step out to close the angle
   goToExact(p, line + d * out, clamp(b.z * (out + .5) / (x0 + .5), -GZ + .45, GZ - .45));
   if (b.owner && b.owner.team !== p.team && b.owner.safe <= 0 && dist(p, b) < 1.05 && p.noBall <= 0 && rng() < tune.keep_smother * (dist(b.owner, b) > .8 ? 2 : 1) * dt) { b.owner.noBall = .8; sfx.save(); gain(p); p.safe = 9; word('DIAMANKAN!', '#ffffff', 70, .7); }
 }
 function goToExact(p, x, z) { const dx = x - p.x, dz = z - p.z, l = len(dx, dz); if (l < .06) { p.mx = p.mz = 0; return; } const q = Math.min(1, l / .5); p.mx = dx / l * q; p.mz = dz / l * q; }
-function carry(p, dt) { // the ball in the keeper's arms
-  if (p.anim === 'dive') { const b = state.ball, w = -p.side * dirOf(p.team), q = 1 - Math.exp(-30 * dt), up = p.at > .7; b.x += (p.x + Math.sin(p.face) * .3 - b.x) * q; b.z += (p.z + w * (up ? .4 : 1.05) - b.z) * q; b.y += (p.y + (up ? .8 : .42) - b.y) * q; b.vx = b.vy = b.vz = 0; b.last = p; return; }
-  const b = state.ball, a = p.act ? p.act.aim : p.face, q = 1 - Math.exp(-24 * dt), y = p.act ? .4 : 1.12, r = p.act ? .55 : .42; b.x += (p.x + Math.sin(a) * r - b.x) * q; b.z += (p.z + Math.cos(a) * r - b.z) * q; b.y += (y - b.y) * q; b.vx = b.vz = b.vy = 0; b.last = p;
+function stayHome(p) { // a keeper never leaves the area
+  const line = -dirOf(p.team) * FX, x0 = (p.x - line) * dirOf(p.team), lim = 4.4 - .55; if (x0 > lim) { p.x = line + dirOf(p.team) * lim; if (p.vx * dirOf(p.team) > 0) p.vx = 0; } if (Math.abs(p.z) > 4.2) { p.z = Math.sign(p.z) * 4.2; if (p.vz * p.z > 0) p.vz = 0; }
+}
+function carry(p, dt) { // the ball in the keeper's gloves; the hands are drawn onto it
+  const b = state.ball, s = kids[p.i].root.scale.x, at = (r, f, y, k) => { const q = 1 - Math.exp(-k * dt), c = Math.cos(p.face), n = Math.sin(p.face); b.x += (p.x + n * f + c * r - b.x) * q; b.z += (p.z + c * f - n * r - b.z) * q; b.y += (y - b.y) * q; }, ox = b.x, oy = b.y, oz = b.z; // r: to the kid's left, f: in front
+  const chest = kids[p.i].shoulderY * s - .3, bob = Math.sin(state.t * 2.2) * .012;
+  if (p.anim === 'dive') { const w = p.side, out = smooth((p.at - .5) / .16), up = smooth((p.at - .8) / .3); at(w * lerp(lerp(1.02, .5, out), 0, up), lerp(lerp(.2, .36, out), .4, up), p.y + lerp(lerp(.62, .34, out), chest, up), 26); }
+  else if (p.act) { const e = clamp(1 - p.act.t / tune.keep_wind, 0, 1); if (p.act.kind === 'lob') at(-.12 * e, lerp(.4, .66, e), lerp(chest, .42, e * e), 40); else { const u = smooth(e / .55), v = smooth((e - .55) / .45); at(lerp(lerp(0, -.44, u), -.24, v), lerp(lerp(.4, -.2, u), .5, v), lerp(lerp(chest, chest + .5, u), chest + .62, v), 40); } }
+  else at(0, .41, chest + bob, p.at < .3 ? 14 : 24);
+  b.vx = b.vz = b.vy = 0; b.last = p;
 }
 function hands(p) { // does a glove get to the ball? true when the keeper holds it
-  const s = state, b = s.ball, k = b.shot; if (p.stun > 0 || p.noBall > 0) return false; if (k && k.team === p.team) return false; if (b.passTo && b.passTo.team === p.team) return false; if (b.lob && b.y > 1.2) return false;
+  const s = state, b = s.ball, k = b.shot; if (p.stun > 0 || p.noBall > 0 || Math.abs(b.x) < FX - 4.4 || Math.abs(b.z) > 4.6) return false; if (k && k.team === p.team) return false; if (b.passTo && b.passTo.team === p.team) return false; if (b.lob && b.y > 1.2) return false;
   const way = p.anim === 'dive' ? -p.side * dirOf(p.team) : 0, d = len(p.x - b.x, p.z + way * .55 - b.z), sp = len(b.vx, b.vz); if (d > tune.keep_reach + sp / 300 || b.y > 2.25 || (k && k.tried.includes(p.i))) return false;
   if (k) k.tried.push(p.i);
   if (k && k.kind === 'fire') { knock(p, b.vx, b.vz); return false; } // nobody holds a Gaspol shot
   if (k && k.kind === 'bike' && rng() < .55) { b.vz *= .8; return false; }
   if (sp < tune.keep_catch && (!k || k.kind === 'shot')) { const flat = p.anim === 'dive', at = p.at; if (k) { thrill(.6); word('DITANGKAP!', '#ffffff', 82, .7); s.shake = Math.max(s.shake, .2); } sfx.save(); gain(p); if (flat) { p.anim = 'dive'; p.at = at; p.think = 1.3; p.vz *= .4; } return true; }
-  b.vx *= -.3; b.vz = (Math.sign(p.z + way - b.z + (rng() - .5) * .2) || 1) * -(4 + rng() * 4); b.vy = 3.6; b.shot = null; p.noBall = .5; b.last = p; sfx.save(); freeze(.05); buzz(40); thrill(.9); word(pick1(['DITEPIS!', 'KIPERNYA NEKAT!']), '#ffffff', 74, .8); s.shake = Math.max(s.shake, .3); burst(b.x, b.y, b.z, 1.4, 0xffffff, .2); return false;
+  b.vx *= -.3; b.vz = (Math.sign(p.z + way - b.z + (rng() - .5) * .2) || 1) * -(4 + rng() * 4); b.vy = 3.6; b.shot = null; p.noBall = .5; b.last = p; if (p.anim !== 'dive') setAnim(p, 'parry'); sfx.save(); freeze(.05); buzz(40); thrill(.9); word(pick1(['DITEPIS!', 'KIPERNYA NEKAT!']), '#ffffff', 74, .8); s.shake = Math.max(s.shake, .3); burst(b.x, b.y, b.z, 1.4, 0xffffff, .2); return false;
 }
 
 // ---- Shoulder to shoulder ------------------------------------------------------------------------------------

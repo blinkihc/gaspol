@@ -165,7 +165,7 @@ class Kid {
     const p = this.p, J = this.J; if (J.chest) J.chest.rotation.set(0, -p[2] * (this.mode === 'kick' ? 1.5 : 0), 0); for (let i = 0; i < 18; i++) p[i] += ((t[i] || 0) - p[i]) * k;
     this.body.position.y = this.hip + p[0]; this.body.position.x = this.body.position.z = 0; this.body.rotation.set(p[1], p[2], p[3], 'XYZ');
     J.head.rotation.set(p[4], p[5], 0, 'XYZ');
-    J.legL.rotation.set(p[6], 0, p[16]); J.shinL.rotation.x = p[7]; J.legR.rotation.set(p[8], 0, p[17]); J.shinR.rotation.x = p[9];
+    J.legL.rotation.set(p[6], 0, p[16], 'XYZ'); J.shinL.rotation.x = p[7]; J.legR.rotation.set(p[8], 0, p[17], 'XYZ'); J.shinR.rotation.x = p[9];
     J.armL.rotation.set(p[10], 0, p[11], 'XYZ'); J.foreL.rotation.x = p[12]; J.armR.rotation.set(p[13], 0, p[14], 'XYZ'); J.foreR.rotation.x = p[15];
     if (J.footL) for (const [n, l, q] of [['L', 6, 7], ['R', 8, 9]]) { const v = p[1] + p[l] + p[q]; J['foot' + n].rotation.x = -clamp(v, -.55, .55) * (1 - smooth((Math.abs(v) - .55) / .7)); } // soles stay flat near the grass
   }
@@ -183,7 +183,7 @@ class Kid {
   keys(K, t) { let i = 0; while (i < K.length - 2 && t > K[i + 1][0]) i++; const f = smooth((t - K[i][0]) / (K[i + 1][0] - K[i][0])); return this.frame(K[i][1].map((v, n) => lerp(v, K[i + 1][1][n], f))); }
   pose(anim, t, speed, dt) { // whatever the move, the body flows into it from where it was
     const rig = this.rig ||= Object.keys(this.J).filter(n => n !== 'torso' && this.J[n]).map(n => this.J[n]), fresh = anim !== this.mode || t < this.modeT - .05;
-    if (fresh) { this.from = this.drawn ? rig.map(b => b.quaternion.clone()) : null; this.fromY = this.body.position.clone(); this.fade = 0; this.fadeFor = { kick: .05, bike: .07, dive: .07, slide: .08, tumble: .07, wobble: .08, trick: .05, run: .16, cheer: .2, sad: .4 }[anim] || .13; this.mode = anim; }
+    if (fresh) { this.from = this.drawn ? rig.map(b => b.quaternion.clone()) : null; this.fromY = this.body.position.clone(); this.fade = 0; this.fadeFor = { kick: .05, bike: .07, dive: .07, slide: .08, tumble: .07, wobble: .08, trick: .05, run: .16, cheer: .2, sad: .4 }[anim] || (typeof FADES !== 'undefined' && FADES[anim]) || .13; this.mode = anim; }
     this.modeT = t; this.dtk = dt; this.act(anim, t, speed, dt, fresh); this.fade = Math.min(1, this.fade + dt / this.fadeFor);
     if (this.from && this.fade < 1) { const k = this.fade * this.fade * (3 - 2 * this.fade); rig.forEach((b, i) => { Q4.copy(this.from[i]).slerp(b.quaternion, k); b.quaternion.copy(Q4); }); this.body.position.lerpVectors(this.fromY, this.body.position, k); }
     this.drawn = true;
@@ -222,13 +222,14 @@ class Kid {
   }
   leg(q, sg, x, y, z, tip) { // two bones to a point: which way the thigh goes and how far the knee bends
     const J = this.J, B = this.body, A = this.L1, C = this.L2 - this.ank, p = tv.set(x, y, z).sub(B.position).applyQuaternion(Q4.copy(B.quaternion).invert()).sub(J['leg' + q].position), far = clamp(p.length(), .2, A + C - .004); p.setLength(far);
-    const kn = Math.acos(clamp((far * far - A * A - C * C) / (2 * A * C), -1, 1)), arm = A + C * Math.cos(kn), rz = Math.asin(clamp(p.x / arm, -.9, .9)), rx = Math.atan2(p.z, p.y) - Math.atan2(-C * Math.sin(kn), -Math.cos(rz) * arm);
-    J['leg' + q].rotation.set(rx, 0, rz); J['shin' + q].rotation.set(kn, 0, 0); J['foot' + q].rotation.set(clamp(tip - (rx + kn + B.rotation.x), -1.1, 1.1), 0, 0);
+    const kn = Math.acos(clamp((far * far - A * A - C * C) / (2 * A * C), -1, 1)), arm = A + C * Math.cos(kn), rz = Math.asin(clamp(p.x / arm, -.9, .9)), rx = Math.atan2(-p.z, -p.y) - Math.atan2(C * Math.sin(kn), Math.cos(rz) * arm);
+    J['leg' + q].rotation.set(rx, 0, rz, 'XYZ'); J['shin' + q].rotation.set(kn, 0, 0); J['foot' + q].rotation.set(clamp(tip - (rx + kn + B.rotation.x), -1.1, 1.1), 0, 0);
   }
   act(anim, t, speed, dt, fresh) { if (this.air) blow(this, dt); if (fresh) this.snap = true;
-    if (this.faces) { this.blink -= dt; if (this.blink < -.12) this.blink = 2 + (this.ph * 7 % 3 + 3) % 3; const m = anim === 'cheer' || anim === 'plane' ? 'happy' : anim === 'kick' || anim === 'bike' || anim === 'slide' || anim === 'tumble' || anim === 'save' || anim === 'dive' ? 'effort' : anim === 'sad' ? 'sad' : this.blink < 0 ? 'blink' : 'calm'; this.faceMat.map = this.faces[m]; }
+    if (this.faces) { this.blink -= dt; if (this.blink < -.12) this.blink = 2 + (this.ph * 7 % 3 + 3) % 3; const m = MOOD[anim] || (anim === 'lemas' || anim === 'sepak' || anim === 'jongkok' || anim === 'pala' ? 'sad' : 0) || (anim === 'cheer' || anim === 'plane' ? 'happy' : anim === 'kick' || anim === 'bike' || anim === 'slide' || anim === 'tumble' || anim === 'save' || anim === 'dive' ? 'effort' : anim === 'sad' ? 'sad' : this.blink < 0 ? 'blink' : 'calm'); this.faceMat.map = this.faces[m]; }
     if (this.J.tail && anim !== 'run') { const q = this.J.tail.rotation, a = this.air.value; q.x += (clamp(-a.z * 4.6 - a.y * 5 + (anim === 'cheer' ? .5 + .5 * Math.sin(t * 10.4) : .15), -.5, 1.4) - q.x) * .2; q.z *= .85; }
     const s = Math.sin, c = Math.cos;
+    if (this.J.chest && PLAY[anim]) { PLAY[anim](this, t, this.m || { vf: speed, vs: 0, af: 0, as: 0, brake: 0, tap: 0, ready: 0, look: 0 }, dt); return; }
     if (anim === 'run') {
       this.gait(this.m || { vf: speed, vs: 0, af: 0, as: 0, brake: 0, tap: 0, ready: 0, look: s(this.ph * .3) * .2 }, dt); return;
     } else if (anim === 'kick') this.set(this.keys(KICK, t), .6);

@@ -92,8 +92,8 @@ function drawFace(D, mood) {
   if (D.blush) for (const s of [-1, 1]) { const g = x.createRadialGradient(s * 41, D.eyeY - 19, 1, s * 41, D.eyeY - 19, 15); g.addColorStop(0, D.blush + '99'); g.addColorStop(1, D.blush + '00'); x.fillStyle = g; x.fillRect(s * 41 - 16, D.eyeY - 36, 32, 34); }
   x.fillStyle = D.skinD + '66'; x.beginPath(); x.ellipse(0, D.nose - 7, 7, 3, 0, 0, 7); x.fill();
   line(1.1, D.skinD, () => { x.moveTo(-4.5, D.nose - 7); x.quadraticCurveTo(-3, D.nose - 9, -1.5, D.nose - 7.5); x.moveTo(4.5, D.nose - 7); x.quadraticCurveTo(3, D.nose - 9, 1.5, D.nose - 7.5); });
-  const shut = mood === 'blink', glad = mood === 'happy', hard = mood === 'effort', sad = mood === 'sad';
-  for (const s of [-1, 1]) {
+  const shut = mood === 'blink', wink = mood === 'smug', wlee = mood === 'melet', hard = mood === 'effort', sad = mood === 'sad';
+  for (const s of [-1, 1]) { const glad = mood === 'happy' || (wink && s === 1) || (wlee && s === -1);
     x.save(); x.translate(s * E.x, D.eyeY); x.scale(s, 1); // inner corner is -x, outer is +x
     const w = E.w * 1.17, h = E.h * 1.17 * (hard ? .86 : 1);
     if (glad) line(3.4, INK, () => { x.moveTo(-w * .95, -3); x.quadraticCurveTo(0, h * 1.25, w * 1.05, -3); });
@@ -113,7 +113,10 @@ function drawFace(D, mood) {
     const B = D.brow, up = B.y + 1.5 + (glad ? 5 : hard ? -2 : sad ? 3 : 0), tl = hard ? B.tilt + .22 : glad ? -.12 : sad ? -.4 : B.tilt;
     x.translate(1, up); x.rotate(tl); x.fillStyle = D.hair; x.beginPath(); x.moveTo(-B.l, -B.t * .85); x.quadraticCurveTo(-B.l * 1.05, B.t * .7, -B.l * .7, B.t * .75); x.quadraticCurveTo(B.l * .2, B.t * 1.5, B.l * 1.12, -B.t * .5); x.quadraticCurveTo(B.l * .1, B.t * .1, -B.l, -B.t * .85); x.fill(); x.restore();
   }
-  const m = D.mouth, y = m.y;
+  const m = D.mouth, y = m.y, glad = mood === 'happy';
+  if (wink) { line(2.4, '#6e3226', () => { x.moveTo(-10, y - 1); x.quadraticCurveTo(2, y - 9, 15, y + 5); }); line(1.8, '#6e3226', () => { x.moveTo(13, y + 7); x.lineTo(17.5, y + 3); }); }
+  else if (wlee) { line(2.4, '#6e3226', () => { x.moveTo(-14, y + 4); x.quadraticCurveTo(0, y - 4, 14, y + 4); }); x.beginPath(); x.moveTo(-7, y); x.lineTo(-7, y - 11); x.quadraticCurveTo(0, y - 20, 7, y - 11); x.lineTo(7, y); x.closePath(); x.fillStyle = '#f0686a'; x.fill(); line(1.8, '#8e2c34', () => { x.moveTo(-7, y); x.lineTo(-7, y - 11); x.quadraticCurveTo(0, y - 20, 7, y - 11); x.lineTo(7, y); x.moveTo(0, y - 2); x.lineTo(0, y - 9); }); }
+  else
   if (glad || hard) { // open mouth
     const w = glad ? 17 : 11, d = glad ? 17 : 8; x.save(); x.beginPath(); x.moveTo(-w, y + 4); x.quadraticCurveTo(0, y + (glad ? 0 : 6), w, y + 4); x.bezierCurveTo(w * .9, y - d, -w * .9, y - d, -w, y + 4); x.closePath(); x.fillStyle = '#6a1f26'; x.fill(); x.clip();
     x.fillStyle = '#f07a72'; x.beginPath(); x.ellipse(0, y - d * .75, w * .62, d * .45, 0, 0, 7); x.fill(); x.fillStyle = '#fffaf4'; x.fillRect(-w, y + (glad ? -2.2 : .6), w * 2, 9); x.restore();
@@ -242,9 +245,9 @@ function buildKid(kid, name) {
   mk('body', '', 0, D.hip, 0); mk('chest', 'body', 0, lerp(D.hem, D.collar, .3), 0); mk('head', 'chest', 0, D.collar + 8, -2);
   for (const [n, s] of [['L', 1], ['R', -1]]) { mk('arm' + n, 'chest', s * (D.shoulder + D.sleeve[0] * .2), D.arm, D.cz * .3); mk('fore' + n, 'arm' + n, s * (D.shoulder + D.sleeve[0] * .42), D.arm - D.elbow, D.cz * .3); mk('leg' + n, 'body', s * D.thigh[0], D.hip, 0); mk('shin' + n, 'leg' + n, s * (D.thigh[0] + D.calf[0]) / 2, D.knee, 0); mk('foot' + n, 'shin' + n, s * D.shank[0], D.ankle, 0); }
   mk('tail', 'head', 0, 652, -46); if ((D.base || name) !== 'SARI') J.tail = null;
-  kid.body = J.torso = J.body; kid.hip = D.hip * U; kid.L1 = (D.hip - D.knee) * U; kid.L2 = D.knee * U; kid.ank = D.ankle * U; kid.hipX = D.thigh[0] * U; kid.shoulderY = D.collar * U; wear(kid);
+  kid.body = J.torso = J.body; kid.hip = D.hip * U; kid.L1 = (D.hip - D.knee) * U; kid.L2 = D.knee * U; kid.ank = D.ankle * U; kid.belly = (D.deep + D.cz) * U; kid.grip = (D.wrist - D.elbow + 17 * D.limb[2] / 12 * (D.glove ? 1.5 : 1.12)) * U; kid.hipX = D.thigh[0] * U; kid.shoulderY = D.collar * U; wear(kid);
   const own = m => { m.customProgramCacheKey = () => 'kid'; m.onBeforeCompile = s => { blown(s, kid); s.uniforms.rimC = rimU; s.uniforms.rimK = rimK; s.fragmentShader = 'uniform vec3 rimC; uniform float rimK;\n' + s.fragmentShader.replace('#include <opaque_fragment>',
-    'float fv = dot(normalize(vViewPosition), normalize(normal)); outgoingLight += (diffuseColor.rgb * 0.9 + vec3(0.42, 0.15, 0.05)) * rimC * rimK * smoothstep(0.66, 0.74, 1.0 - fv) * smoothstep(0.0, 0.06, fv) * clamp(normal.y * 0.8 + 0.35, 0.0, 1.0);\n#include <opaque_fragment>'); }; return m; }; kid.faces = {}; for (const m of ['calm', 'blink', 'happy', 'effort', 'sad']) kid.faces[m] = drawFace(D, m);
+    'float fv = dot(normalize(vViewPosition), normalize(normal)); outgoingLight += (diffuseColor.rgb * 0.9 + vec3(0.42, 0.15, 0.05)) * rimC * rimK * smoothstep(0.66, 0.74, 1.0 - fv) * smoothstep(0.0, 0.06, fv) * clamp(normal.y * 0.8 + 0.35, 0.0, 1.0);\n#include <opaque_fragment>'); }; return m; }; kid.faces = {}; for (const m of ['calm', 'blink', 'happy', 'effort', 'sad', 'smug', 'melet']) kid.faces[m] = drawFace(D, m);
   const face = kid.faceMat = own(new THREE.MeshToonMaterial({ gradientMap: kidRamp, map: kid.faces.calm })), cloth = own(new THREE.MeshToonMaterial({ gradientMap: kidRamp, map: drawShirt(D), vertexColors: true })), sk = new THREE.Skeleton(bones), all = [];
   for (const [[g, o], m] of [[sculptHead(D).geometry(U), face], [sculptBody(D, D.base || name).geometry(U), cloth]]) { const a = new THREE.SkinnedMesh(g, m), b = new THREE.SkinnedMesh(o, blownInk(kid, .0085)); a.castShadow = a.receiveShadow = true; a.frustumCulled = b.frustumCulled = false; kid.root.add(a, b); all.push(a, b); }
   kid.root.updateMatrixWorld(true); sk.calculateInverses(); for (const m of all) m.bind(sk, m.matrixWorld); J.head.scale.setScalar(D.head);

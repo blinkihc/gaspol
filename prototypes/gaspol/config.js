@@ -56,6 +56,7 @@ window.CONFIG = {
   keep_react: { value: 0.17, min: 0, max: 0.6, step: 0.01 },    // seconds before they move for a shot
   keep_react_bike: { value: 0.21, min: 0, max: 0.8, step: 0.01 },
   keep_dive: { value: 6, min: 2, max: 12, step: 0.1 },        // metres a second, sideways
+  keep_wind: { value: 0.32, min: 0, max: 0.8, step: 0.02 },      // the throw or punt starts before the ball leaves
   keep_reach: { value: 0.5, min: 0.3, max: 1.5, step: 0.02 },  // gloves to ball
   keep_catch: { value: 21, min: 8, max: 30, step: 0.5 },      // slower than this is held, faster is punched away
   keep_smother: { value: 2.2, min: 0, max: 8, step: 0.2 },      // chances a second to take the ball off a close dribbler
@@ -63,6 +64,6 @@ window.CONFIG = {
   goal_slow: { value: 0.28, min: 0.1, max: 1, step: 0.02 },
   goal_slow_time: { value: 1.5, min: 0.2, max: 4, step: 0.1 },  // real seconds
   replay: { value: 1, min: 0, max: 1, step: 1 },                // show each goal again
-  party_time: { value: 3.9, min: 2, max: 10, step: 0.2 },       // real seconds, slow part included
+  party_time: { value: 6.2, min: 2, max: 10, step: 0.2 },       // real seconds, slow part included
   shake: { value: 1, min: 0, max: 2, step: 0.1 },
 };

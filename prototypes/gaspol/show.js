@@ -23,7 +23,7 @@ function calls(dt) {
   const ahead2 = m.x > o.x + 2 && m.x > 6; s.bubble = { p: m, t: 0, s: ahead2 ? pick1(['LAMBUNG!', 'UMPAN SINI!']) : pick1(['OPER!', 'SINI!', 'KOSONG NIH!']) }; s.callT = 5.5; tone(520, .07, 'square', .06, 700); tone(620, .1, 'square', .06, 560, .09);
 }
 function drawBubble() {
-  const c = state.bubble; if (!c || scene !== 'play') return; const [x0, y0] = project(c.p.x, 2.75, c.p.z), z = Math.min(1, c.t / .1) * (c.t > 1 ? (1.1 - c.t) * 10 : 1); ctx.font = `30px ${FONT}`; const w = ctx.measureText(c.s).width + 34, x = clamp(x0, w / 2 + 10, W - w / 2 - 10), y = Math.max(y0 - 30, 110);
+  const c = state.bubble; if (!c || scene !== 'play') return; const [x0, y0] = project(c.p.x, 2.75, c.p.z), l = c.l || 1.1, z = Math.min(1, c.t / .1) * (c.t > l - .1 ? Math.max(0, l - c.t) * 10 : 1); ctx.font = `30px ${FONT}`; const w = ctx.measureText(c.s).width + 34, x = clamp(x0, w / 2 + 10, W - w / 2 - 10), y = Math.max(y0 - 30, 110);
   ctx.save(); ctx.translate(x, y); ctx.scale(z, z); panel(-w / 2, -24, w, 46, 20, '#ffffff'); ctx.beginPath(); ctx.moveTo(-9, 20); ctx.lineTo(0, 37); ctx.lineTo(11, 20); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#2a1a3e'; ctx.stroke(); text(c.s, 0, 1, 30, '#2a1a3e'); ctx.restore();
 }
 
@@ -47,7 +47,7 @@ function rush(p, dt) {
 }
 
 // ---- Replay: the last seconds are kept as plain numbers and played back by the same drawing code -------------------
-const TAPE = 660, PF = ['x', 'y', 'z', 'vx', 'vz', 'at', 'af', 'as', 'brake', 'tap', 'ready', 'duel', 'duelSide', 'reach', 'side', 'stun', 'face'], BF = ['x', 'y', 'z', 'vx', 'vy', 'vz'], MOVES = ['run', 'kick', 'bike', 'slide', 'trick', 'fake', 'tumble', 'wobble', 'dive', 'hold', 'save', 'cheer', 'plane', 'sad'], KINDS = [null, 'shot', 'fire', 'bike'];
+const TAPE = 660, PF = ['x', 'y', 'z', 'vx', 'vz', 'at', 'af', 'as', 'brake', 'tap', 'ready', 'duel', 'duelSide', 'reach', 'side', 'stun', 'face'], BF = ['x', 'y', 'z', 'vx', 'vy', 'vz'], MOVES = ['run', 'kick', 'bike', 'slide', 'trick', 'fake', 'tumble', 'wobble', 'dive', 'hold', 'save', 'cheer', 'plane', 'sad', 'throw', 'punt', 'parry', 'pala', 'protes', 'gebuk', 'lemas'], KINDS = [null, 'shot', 'fire', 'bike'];
 const PN = PF.length + 1, FN = PN * 6 + BF.length + 8, tape = { data: new Float32Array(TAPE * FN), n: 0, strike: -9, goal: -9 };
 function wipe() { tape.n = 0; tape.strike = tape.goal = -9; }
 function record() {

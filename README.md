@@ -23,7 +23,7 @@ Keempat anak dibentuk dengan kode di `prototypes/gaspol/kids3d.js`, dengan ukura
 
 ## Gerak dan kiper
 
-Gerak badan, sentuhan bola, ancang-ancang tendangan, dan kiper ada di `prototypes/gaspol/feel.js`; angkanya di `config.js`. Jempol kiri dekat = lari biasa, didorong sampai lingkaran luar (atau tahan Shift) = ngebut: lebih cepat, tapi bola lebih jauh dari kaki dan belokan melebar. TONO dan DEWI adalah kiper bot dan tidak bisa dimainkan.
+Gerak badan, sentuhan bola, ancang-ancang tendangan, dan kiper ada di `prototypes/gaspol/feel.js`; pose kiper, selebrasi, dan reaksi kebobolan ada di `moves.js`; angkanya di `config.js`. Jempol kiri dekat = lari biasa, didorong sampai lingkaran luar (atau tahan Shift) = ngebut: lebih cepat, tapi bola lebih jauh dari kaki dan belokan melebar. TONO dan DEWI adalah kiper bot dan tidak bisa dimainkan.
 
 ## REA: amati, tiru, modifikasi
 
@@ -40,3 +40,7 @@ Dua game dimainkan dan dibandingkan dengan Gaspol: Tarkam (kode yang disajikan k
 | Tembakan melengkung | Tarkam | `stepBall`, `tune.curl` | |
 | Tayangan ulang gol | Tarkam | show.js | salto diperlambat |
 | Hit-stop, getar, bola gepeng, teriakan teman, penonton | Tarkam | show.js | |
+| Kiper terbang, mendarat, menggulung, bangun | Tarkam | `DIVE` (moves.js) | tinggi lompatan ikut bola, sarung tangan mengejar bola |
+| Kiper memegang, melempar, menendang bola | Tarkam | `grab`, `throw`, `punt` (moves.js), `carry` (feel.js) | tangan dihitung menempel ke bola |
+| Selebrasi berbeda-beda | Tarkam | `PLAY`, `TAUNT` (moves.js) | sembilan gaya mengejek dan balon kata |
+| Tim yang kebobolan bereaksi | Tarkam | `feelings` (moves.js) | jalan lemas, protes, ngamuk, kiper memukul rumput |
