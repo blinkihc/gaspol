@@ -17,6 +17,7 @@ const smooth = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 // ---- Toon look ---------------------------------------------------------------------------
 const ramp = new THREE.DataTexture(new Uint8Array([105, 105, 190, 255, 255]), 5, 1, THREE.RedFormat);
 ramp.minFilter = ramp.magFilter = THREE.NearestFilter; ramp.needsUpdate = true;
+const softRamp = new THREE.DataTexture(new Uint8Array([150, 150, 205, 255, 255]), 5, 1, THREE.RedFormat); softRamp.minFilter = softRamp.magFilter = THREE.NearestFilter; softRamp.needsUpdate = true; // painted kids carry their own shading
 const rimU = { value: new C3(0xfff0c8) }, rimK = { value: 0.35 };
 function toon(opts = {}, rim = 0) {
   const m = new THREE.MeshToonMaterial({ gradientMap: ramp, ...opts });
@@ -122,8 +123,32 @@ function headParts(k) {
   return P.concat(hairParts(k));
 }
 const HIP = 0.64;
+// A kid made from a drawn sheet (kids/*.js): one smooth body on ten bones, painted from the front, back and side views.
+const sheetsLoading = [];
+const raw = (s, T) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); };
+function sheetKid(kid, D) {
+  const g = new THREE.BufferGeometry(), q = D.joints, S = D.scale, BA = THREE.BufferAttribute, p = raw(D.pos, Int16Array), P = new Float32Array(p.length); for (let i = 0; i < p.length; i++) P[i] = p[i] / 32767 * S;
+  const n = raw(D.nor, Int8Array), nn = new Float32Array(n.length); for (let i = 0; i < n.length; i++) nn[i] = n[i] / 127;
+  g.setAttribute('position', new BA(P, 3)); g.setAttribute('normal', new BA(nn, 3)); g.setAttribute('aUv', new BA(raw(D.uv, Uint16Array), 4, true)); g.setAttribute('aView', new BA(raw(D.view, Uint8Array), 2, true));
+  g.setAttribute('skinIndex', new BA(raw(D.bone, Uint8Array), 4)); g.setAttribute('skinWeight', new BA(raw(D.wt, Uint8Array), 4, true)); g.setIndex(new BA(raw(D.tri, Uint16Array), 1));
+  const J = kid.J = {}, bones = [], mk = (name, parent, x, y, z) => { const b = new THREE.Bone(); b.position.set(x, y, z); parent.add(b); bones.push(b); if (name) J[name] = b; return b; };
+  kid.hip = q.body[1]; const body = kid.body = mk('', kid.root, ...q.body), h = q.body[1]; J.torso = body; mk('head', body, q.head[0], q.head[1] - h, q.head[2]);
+  for (const [k, s] of [['L', 1], ['R', -1]]) mk('fore' + k, mk('arm' + k, body, s * q.arm[0], q.arm[1] - h, q.arm[2]), ...q.fore);
+  for (const [k, s] of [['L', 1], ['R', -1]]) mk('shin' + k, mk('leg' + k, body, s * q.leg[0], 0, 0), ...q.shin);
+  const tex = new THREE.Texture(), im = new Image(); tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; sheetsLoading.push(new Promise(ok => { im.onload = () => { tex.image = im; tex.needsUpdate = true; ok(); }; im.onerror = ok; })); im.src = D.tex;
+  const mat = new THREE.MeshToonMaterial({ gradientMap: softRamp });
+  mat.onBeforeCompile = s => { s.uniforms.sheet = { value: tex }; s.uniforms.rimC = rimU; s.uniforms.rimK = rimK;
+    s.vertexShader = 'attribute vec4 aUv; attribute vec2 aView; varying vec4 vU; varying vec2 vV;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvU = aUv; vV = aView;');
+    s.fragmentShader = 'uniform sampler2D sheet; uniform vec3 rimC; uniform float rimK; varying vec4 vU; varying vec2 vV;\n' + s.fragmentShader.replace('#include <map_fragment>', 'vec3 fb = mix(texture2D(sheet, vU.yw).rgb, texture2D(sheet, vU.xw).rgb, smoothstep(0.35, 0.65, vV.x)); diffuseColor.rgb *= mix(fb, texture2D(sheet, vU.zw).rgb, smoothstep(0.3, 0.7, vV.y));')
+      .replace('#include <opaque_fragment>', 'float rimF = 1.0 - clamp(dot(normalize(vViewPosition), normalize(normal)), 0.0, 1.0); outgoingLight += rimC * rimK * 0.45 * smoothstep(0.7, 0.8, rimF) * clamp(normal.y * 0.6 + 0.6, 0.0, 1.0);\n#include <opaque_fragment>'); };
+  mat.customProgramCacheKey = () => 'sheetKid';
+  const sk = new THREE.Skeleton(bones); kid.root.updateMatrixWorld(true); const m = new THREE.SkinnedMesh(g, mat), line = new THREE.SkinnedMesh(g, ink(0.011)); m.castShadow = m.receiveShadow = true; m.frustumCulled = line.frustumCulled = false;
+  kid.root.add(m, line); kid.root.updateMatrixWorld(true); sk.calculateInverses(); m.bind(sk, m.matrixWorld); line.bind(sk, line.matrixWorld);
+}
 class Kid {
   constructor(look) {
+    const D = (window.KID_DATA || {})[look.name]; this.hip = HIP;
+    if (D) { this.look = look; this.root = new THREE.Group(); sheetKid(this, D); this.root.scale.setScalar(1.26 * look.size); this.J.head.scale.setScalar(1.12); this.p = new Array(18).fill(0); this.ph = fr(0, 6); return; }
     this.look = look; const T = TEAM[look.team], k = look;
     this.root = new THREE.Group(); this.body = new THREE.Group(); this.root.add(this.body); this.root.scale.setScalar(1.18 * k.size);
     const J = this.J = {}, mk = (name, parent, x, y, z, parts) => { const g = mesh(parts, kidMat, inkKid); g.position.set(x, y, z); parent.add(g); J[name] = g; return g; };
@@ -144,7 +169,7 @@ class Kid {
   // t: [lift, lean, twist, roll, headX, headY, legL, shinL, legR, shinR, armLx, armLz, foreL, armRx, armRz, foreR, legLz, legRz]
   set(t, k = 1) {
     const p = this.p, J = this.J; for (let i = 0; i < 18; i++) p[i] += ((t[i] || 0) - p[i]) * k;
-    this.body.position.y = HIP + p[0]; this.body.rotation.set(p[1], p[2], p[3]);
+    this.body.position.y = this.hip + p[0]; this.body.rotation.set(p[1], p[2], p[3]);
     J.head.rotation.set(p[4], p[5], 0);
     J.legL.rotation.set(p[6], 0, p[16]); J.shinL.rotation.x = p[7]; J.legR.rotation.set(p[8], 0, p[17]); J.shinR.rotation.x = p[9];
     J.armL.rotation.set(p[10], 0, p[11]); J.foreL.rotation.x = p[12]; J.armR.rotation.set(p[13], 0, p[14]); J.foreR.rotation.x = p[15];
