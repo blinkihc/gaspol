@@ -1,0 +1,107 @@
+# The one-shot's small check (check-run/1).
+# Written by one-shot-check.sh --record: the results are /prototype's reading of
+# evidence/self-check.tsv; never edited by hand.
+kind: check-run/1
+engine: web
+browser: "HeadlessChrome/159.0.0.0"
+time: "2026-12-25 07:59:46"
+checks:
+  - id: boots
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: shot
+    result: pass
+    evidence:
+      - "evidence/play.png"
+  - id: outlines
+    result: pass
+    evidence:
+      - "evidence/figures.png"
+  - id: brief-words
+    result: pass
+    evidence:
+      - "evidence/brief-words.tsv"
+  - id: emoji
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: nearest-game
+    result: pass
+    evidence:
+      - "evidence/nearest-game.txt"
+brief_checklist:
+  - id: L1
+    result: pass
+    evidence: "evidence/figures.png"
+    item: "Look: sunlit 3D park, toon-shaded kids with ink outlines and big hair shapes; coral team against teal team; warm greens by day, blue night with pools of lamp light; anime bursts, rings and speed lines. *(guessed: palette)*"
+  - id: L2
+    result: pass
+    evidence: "evidence/nearest-game.txt"
+    item: "References: none named for this build; your two earlier links set the kind of game only."
+  - id: L3
+    result: pass
+    evidence: "evidence/bicycle-kick.png"
+    item: "View: 3D · Camera: dynamic sideline camera that follows, pushes in near goal and cuts low for bicycle kicks."
+  - id: F1
+    result: pass
+    evidence: "index.html:213"
+    item: "2v2 match with rivals and a teammate who move by themselves"
+  - id: F2
+    result: pass
+    evidence: "index.html:158"
+    item: "Snappy passes that switch control to the receiver"
+  - id: F3
+    result: pass
+    evidence: "evidence/bicycle-kick.png"
+    item: "Lob and timed bicycle kick with slow motion"
+  - id: F4
+    result: pass
+    evidence: "index.html:202"
+    item: "Trick on the ball, slide tackle off it"
+  - id: F5
+    result: pass
+    evidence: "evidence/celebration.png"
+    item: "Slow-mo goal celebration with a circling camera"
+  - id: F6
+    result: pass
+    evidence: "index.html:176"
+    item: "Anime VFX: bursts, shock rings, trails, speed lines, fire shot"
+  - id: F7
+    result: pass
+    evidence: "evidence/night.png"
+    item: "Day to night lighting during the match, with a button to change it"
+  - id: F8
+    result: pass
+    evidence: "evidence/night.png"
+    item: "Touch controls and keyboard"
+  - id: M1
+    result: pass
+    evidence: "index.html:382"
+    item: "You kick off with the ball and a hint shows how to run."
+  - id: M2
+    result: pass
+    evidence: "index.html:382"
+    item: "The next hints ask for a pass, then a lob."
+  - id: M3
+    result: pass
+    evidence: "index.html:181"
+    item: "A ring on the grass shows where the lob lands, and pressing Tembak there fires the first bicycle kick *(guessed)*."
+  - id: C1
+    result: pass
+    evidence: "config.js:40"
+    item: "Rivals start slower and press harder as the clock runs."
+  - id: C2
+    result: pass
+    evidence: "index.html:213"
+    item: "While one rival chases, the other drops back to guard the goal, so plain shots are often saved."
+  - id: C3
+    result: pass
+    evidence: "index.html:250"
+    item: "First to 5 goals wins, and a tie at full time goes to a golden goal *(guessed)*."
+measures:
+  - id: step-time
+    value: 2.600
+    unit: ms
+    by: browser
+    detail: "mean 0.068 ms, slowest 2.600 ms, 366 steps"

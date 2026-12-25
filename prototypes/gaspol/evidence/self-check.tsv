@@ -1,0 +1,44 @@
+time	2026-12-25 07:59:46
+keep	lines	0	pinned	0
+briefword	3D	shown	evidence/play.png
+checklist	L1	pass	evidence/figures.png	Look: sunlit 3D park, toon-shaded kids with ink outlines and big hair shapes; coral team against teal team; warm greens by day, blue night with pools of lamp light; anime bursts, rings and speed lines. *(guessed: palette)*	kids, teams, park; night in evidence/night.png; burst in evidence/bicycle-kick.png
+checklist	L2	pass	evidence/nearest-game.txt	References: none named for this build; your two earlier links set the kind of game only.	own kids, teams and park
+checklist	L3	pass	evidence/bicycle-kick.png	View: 3D · Camera: dynamic sideline camera that follows, pushes in near goal and cuts low for bicycle kicks.	sideline in play.png, low cut for the kick
+checklist	F1	pass	index.html:213	2v2 match with rivals and a teammate who move by themselves	three kids move by themselves; full matches ran to a result
+checklist	F2	pass	index.html:158	Snappy passes that switch control to the receiver	the receiver becomes yours
+checklist	F3	pass	evidence/bicycle-kick.png	Lob and timed bicycle kick with slow motion	lob, ring, timed press, slow motion
+checklist	F4	pass	index.html:202	Trick on the ball, slide tackle off it	trick with the ball, slide() without it
+checklist	F5	pass	evidence/celebration.png	Slow-mo goal celebration with a circling camera	slow motion and a turning camera in party()
+checklist	F6	pass	index.html:176	Anime VFX: bursts, shock rings, trails, speed lines, fire shot	bursts, rings, trail, speed lines, fire shot
+checklist	F7	pass	evidence/night.png	Day to night lighting during the match, with a button to change it	setDay() follows the clock; sun and moon button
+checklist	F8	pass	evidence/night.png	Touch controls and keyboard	joystick and four buttons; keys on the title
+checklist	M1	pass	index.html:382	You kick off with the ball and a hint shows how to run.	first hint
+checklist	M2	pass	index.html:382	The next hints ask for a pass, then a lob.	second and third hints
+checklist	M3	pass	index.html:181	A ring on the grass shows where the lob lands, and pressing Tembak there fires the first bicycle kick *(guessed)*.	ring and TEMBAK! call
+checklist	C1	pass	config.js:40	Rivals start slower and press harder as the clock runs.	rises to ai_speed_end over the clock
+checklist	C2	pass	index.html:213	While one rival chases, the other drops back to guard the goal, so plain shots are often saved.	the rival that is not chasing guards the goal
+checklist	C3	pass	index.html:250	First to 5 goals wins, and a tie at full time goes to a golden goal *(guessed)*.	golden goal on a tie; goals_to_win 5
+webgl	ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)
+browser	HeadlessChrome/159.0.0.0
+console	play	1200	[.WebGL-0xe7c0037d400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+scene	play	0	title
+scene	play	1	play
+digits	log	34px Bangers, Impact, sans-serif	tabular	0
+digits	log	42px Bangers, Impact, sans-serif	proportional	8.316
+digits	log	40px Bangers, Impact, sans-serif	proportional	7.92
+measure	step-time	play	0.068	2.600	366
+lane	play	stop	6.1	1934
+console	play	0	[.WebGL-0xe7c0037d400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+console	play	0	[.WebGL-0xe7c0037d400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+uncaught	play	0
+text	play	canvas	428,33,499,57	36.0	15.96	inside	KOMET
+text	play	canvas	531,29,553,60	51.0	15.96	inside	0
+text	play	canvas	793,33,855,57	36.0	15.96	inside	BADAI
+text	play	canvas	731,29,753,60	51.0	15.96	inside	0
+text	play	canvas	613,29,672,60	46.5	14.83	inside	1:56
+text	play	canvas	115,32,171,50	27.0	15.96	inside	GASPOL
+text	play	canvas	878,226,922,245	28.5	11.05	inside	RAKA
+text	play	canvas	475,104,810,128	36.0	14.83	inside	Tekan J untuk oper ke temanmu
+screen	play	drawn
+shot	play	prototypes/gaspol/evidence/play.png
+responds	changed	124

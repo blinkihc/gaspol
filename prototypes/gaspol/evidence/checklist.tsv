@@ -1,0 +1,17 @@
+L1	pass	evidence/figures.png	kids, teams, park; night in evidence/night.png; burst in evidence/bicycle-kick.png
+L2	pass	evidence/nearest-game.txt	own kids, teams and park
+L3	pass	evidence/bicycle-kick.png	sideline in play.png, low cut for the kick
+F1	pass	index.html:213	three kids move by themselves; full matches ran to a result
+F2	pass	index.html:158	the receiver becomes yours
+F3	pass	evidence/bicycle-kick.png	lob, ring, timed press, slow motion
+F4	pass	index.html:202	trick with the ball, slide() without it
+F5	pass	evidence/celebration.png	slow motion and a turning camera in party()
+F6	pass	index.html:176	bursts, rings, trail, speed lines, fire shot
+F7	pass	evidence/night.png	setDay() follows the clock; sun and moon button
+F8	pass	evidence/night.png	joystick and four buttons; keys on the title
+M1	pass	index.html:382	first hint
+M2	pass	index.html:382	second and third hints
+M3	pass	index.html:181	ring and TEMBAK! call
+C1	pass	config.js:40	rises to ai_speed_end over the clock
+C2	pass	index.html:213	the rival that is not chasing guards the goal
+C3	pass	index.html:250	golden goal on a tie; goals_to_win 5

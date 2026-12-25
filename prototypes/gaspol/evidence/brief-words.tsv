@@ -1,0 +1,7 @@
+3D park	a modelled 3D park with trees, town, lamps	evidence/play.png
+toon-shaded kids	stepped toon light, ink outlines, four hair shapes	evidence/figures.png
+dynamic sideline camera	follows from the sideline, pushes in at goal, cuts low for the kick	evidence/play.png
+anime VFX	jagged bursts, rings, star sparks, speed lines	index.html boom()
+day/night lighting	four blended skies with lamps	world.js setDay()
+sunlit	warm key light with shadows by day	evidence/play.png
+3D	modelled with three.js, a real camera and shadows	evidence/play.png
