@@ -51,13 +51,13 @@ function ground() { // the lawn, near and far, in one sheet
   m.customProgramCacheKey = () => 'ground'; return m;
 }
 // ---- The town: one painting stood up behind the pitch ------------------------------------------------------------------
-// It runs round three sides, every other copy mirrored so the edges meet, and drifts with the camera like something far away.
-const TOWN = { w: 49, h: 49 * 821 / 1915, z: -40, x: 66, foot: 58 / 821 }, townU = { map: { value: null }, tint: { value: new C3(1, 1, 1) }, dark: { value: null }, night: { value: 0 }, on: { value: 0 } };
+// It is wide enough for all of play; round the sides it goes on mirrored, so the edges meet, and drifts with the camera like something far away.
+const TOWN = { w: 98, h: 98 * 821 / 3830, z: -40, x: 66, foot: 58 / 821 }, townU = { map: { value: null }, tint: { value: new C3(1, 1, 1) }, dark: { value: null }, night: { value: 0 }, on: { value: 0 } };
 function town() {
   const g = new THREE.Group(), tall = 1.95, mat = new THREE.ShaderMaterial({ uniforms: townU, transparent: true, depthWrite: false, side: THREE.DoubleSide,
     vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: `uniform sampler2D map, dark; uniform vec3 tint; uniform float night, on; varying vec2 u;
-      void main(){ float m = mod(u.x, 2.), X = (m > 1. ? 2. - m : m) * 1915., up = max(smoothstep(1.02, 1.3, u.y), step(1., u.y) * smoothstep(260., 150., X)); // above the picture: a little more tree and cloud, then its own blue, never a house upside down
+      void main(){ float m = mod(u.x, 2.), X = (m > 1. ? 2. - m : m) * 3830., up = max(smoothstep(1.02, 1.3, u.y), step(1., u.y) * smoothstep(260., 150., X)); // above the picture: a little more tree and cloud, then its own blue, never a house upside down
         vec3 c = mix(mix(texture2D(map, u).rgb, vec3(0.003, 0.117, 0.646), up) * tint, mix(texture2D(dark, u).rgb, vec3(0.000, 0.001, 0.048), up), night); gl_FragColor = vec4(c, on * (1. - smoothstep(1.4, 1.93, u.y)));
         #include <colorspace_fragment>
       }` });
