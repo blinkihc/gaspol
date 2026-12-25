@@ -1,4 +1,4 @@
-time	2026-12-25 08:58:37
+time	2026-12-25 09:39:26
 keep	lines	0	pinned	0
 briefword	3D	shown	evidence/play.png
 checklist	L1	pass	evidence/figures.png	Look: sunlit 3D park, toon-shaded kids with ink outlines and big hair shapes; coral team against teal team; warm greens by day, blue night with pools of lamp light; anime bursts, rings and speed lines. *(guessed: palette)*	kids, teams, park; night in evidence/night.png; burst in evidence/bicycle-kick.png
@@ -20,16 +20,16 @@ checklist	C2	pass	index.html:213	While one rival chases, the other drops back to
 checklist	C3	pass	index.html:250	First to 5 goals wins, and a tie at full time goes to a golden goal *(guessed)*.	golden goal on a tie; goals_to_win 5
 webgl	ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)
 browser	HeadlessChrome/159.0.0.0
-console	play	1201	[.WebGL-0x1dfc0035d400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+console	play	1202	[.WebGL-0x275c00350e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
 scene	play	0	title
 scene	play	1	play
 digits	log	34px Bangers, Impact, sans-serif	proportional	6.732
 digits	log	42px Bangers, Impact, sans-serif	proportional	8.316
 digits	log	40px Bangers, Impact, sans-serif	proportional	7.92
-measure	step-time	play	0.052	4.000	366
-lane	play	stop	6.1	2002
-console	play	0	[.WebGL-0x1dfc0035d400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
-console	play	0	[.WebGL-0x1dfc0035d400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+measure	step-time	play	0.071	3.800	366
+lane	play	stop	6.1	3262
+console	play	0	[.WebGL-0x275c00350e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+console	play	0	[.WebGL-0x275c00350e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
 uncaught	play	0
 text	play	canvas	428,33,499,57	36.0	15.96	inside	KOMET
 text	play	canvas	531,29,553,60	51.0	15.96	inside	0

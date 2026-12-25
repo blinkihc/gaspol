@@ -29,3 +29,4 @@
   date: 2026-12-25
   ships: true
 # kids/raka.js: made by tools/sheet_to_kid.py from references/raka-sheet.png, an image the repo owner generated with Gemini
+# kids/sari.js: made by the same tool from references/sari-sheet.png; run and kick poses follow sari-run.png and sari-kick.png, all generated with Gemini by the repo owner

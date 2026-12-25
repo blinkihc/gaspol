@@ -26,4 +26,6 @@ pip install numpy scipy pillow scikit-image
 python3 tools/sheet_to_kid.py references/raka-sheet.png RAKA prototypes/gaspol/kids/raka.js
 ```
 
+Kalau proporsinya beda atau ada kuncir, taruh titik-titik badannya di `<nama gambar>.json` di sebelah gambarnya (contoh: `references/sari-sheet.json`).
+
 Lalu tambahkan `<script src="kids/<nama>.js"></script>` sebelum `world.js` di `index.html`.
