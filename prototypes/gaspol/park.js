@@ -17,26 +17,23 @@ const shadeTex = (() => {
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; return t;
 })();
 // Adds leaf shade and large soft patches of lighter and darker grass to a material. k: how much of it is chalk, which stays pale in the shade.
-const FIELD = `uniform sampler2D shadeT; uniform float shadeK, windT; uniform vec3 shadeC; varying vec3 vW;
+const FIELD = `uniform sampler2D shadeT; uniform float shadeK, windT, nightK; uniform vec3 shadeC; varying vec3 vW;
   vec2 fieldAt(){ vec2 q = vW.xz, w = vec2(sin(windT * .9 + q.y * .4), cos(windT * .7 + q.x * .3)) * .07, d = vec2(1. / ${SHADE.w}.0, -1. / ${SHADE.h}.0); return vec2(texture2D(shadeT, q * d + .5).r, texture2D(shadeT, (q + w) * d + .5).g); }
-  vec3 field(vec3 c, float k){ vec2 f = fieldAt(); c *= mix(mix(vec3(.80, .88, .86), vec3(1.16, 1.06, .92), smoothstep(.25, .75, f.x)), vec3(1.), k);
+  vec3 field(vec3 c, float k){ vec2 f = fieldAt(); c *= mix(vec3(1.), mix(vec3(.72, .74, .82), vec3(.36, .56, .92), smoothstep(-19., -9., vW.z)), nightK * (1. - k * .45)); // moonlight on the lawn, warmer by the lamps
+    c *= mix(mix(vec3(.80, .88, .86), vec3(1.16, 1.06, .92), smoothstep(.25, .75, f.x)), vec3(1.), k);
     return c * mix(vec3(1.), mix(mix(shadeC, vec3(.42, .51, .55), k), mix(vec3(1.62, 1.36, .92), vec3(1.15, 1.12, 1.02), k), smoothstep(.15, .85, f.y)), shadeK); }\n`;
 function meadow(m, wind) {
-  m.onBeforeCompile = s => { Object.assign(s.uniforms, { shadeT: { value: shadeTex }, shadeK, shadeC, windT });
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, { shadeT: { value: shadeTex }, shadeK, shadeC, windT, nightK: townU.night });
     s.vertexShader = 'varying vec3 vW; uniform float windT;\n' + s.vertexShader.replace('#include <begin_vertex>', wind ? `#include <begin_vertex>
       vec4 wp0 = modelMatrix * instanceMatrix * vec4(0., 0., 0., 1.); vW = wp0.xyz; float gust = sin(windT * 1.7 + wp0.x * .35 + wp0.z * .22) * .6 + sin(windT * 3.9 + wp0.x * 1.3) * .25; transformed.x += gust * .13 * position.y / .3;` : '#include <begin_vertex>\nvW = (modelMatrix * vec4(position, 1.)).xyz;');
     s.fragmentShader = FIELD + s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = field(outgoingLight, 0.);\n#include <opaque_fragment>'); };
   m.customProgramCacheKey = () => 'meadow' + !!wind; return m;
 }
 // ---- Painted ground ------------------------------------------------------------------------------------------------
-const TILE = 7; // metres one square of painted grass covers
-const grassTile = (() => { // fine tapering blades, far ones first; long in z because the camera looks along the ground. They wrap round, so squares meet without a seam
-  const n = 1536, s = n / TILE, [c, x] = sheet2d(n, n); x.fillStyle = '#5d8c30'; x.fillRect(0, 0, n, n); const B = [];
-  for (let i = 0; i < 15000; i++) { const a = fr(0, n), b = fr(0, n); B.push([a, b, noise2(a / n * 6, b / n * 6)]); } B.sort((p, q) => p[1] - q[1]);
-  const deep = ['#44752a', '#4f8230', '#3c6b2b'], mid = ['#639433', '#6f9f38', '#5c8d32'], tip = ['#86b041', '#97bc49', '#a9c955'];
-  for (const [a, b, q] of B) { const l = fr(.13, .34) * s, w = fr(.007, .015) * s, bend = fr(-.07, .07) * s, h = fr() * .75 + q * .4, set = h < .36 ? deep : h < .82 ? mid : tip; x.fillStyle = set[Math.floor(fr(0, 3))]; for (const dx of a < 40 ? [0, n] : a > n - 40 ? [0, -n] : [0]) for (const dy of b < l ? [0, n] : [0]) { const X = a + dx, Y = b + dy; x.beginPath(); x.moveTo(X - w, Y); x.quadraticCurveTo(X - w + bend * .3, Y - l * .6, X + bend, Y - l); x.quadraticCurveTo(X + w + bend * .4, Y - l * .5, X + w, Y); x.fill(); } }
-  return c;
-})();
+// A picture from backdrop.js, handed over as a texture once it is unpacked.
+function painting(name, wrap, done) {
+  if (!window.PAINT || !PAINT[name]) return; createImageBitmap(new Blob([Uint8Array.from(atob(PAINT[name]), c => c.charCodeAt(0))], { type: 'image/webp' })).then(b => { const [c, x] = sheet2d(b.width, b.height); x.drawImage(b, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = wrap; t.anisotropy = 16; done(t); });
+}
 // The pitch markings and the bare earth are worked out for every pixel, so they stay thin, straight and sharp at any distance.
 const MARKS = `
   float box2(vec2 p, vec2 b){ vec2 d = abs(p) - b; return length(max(d, 0.)) + min(max(d.x, d.y), 0.); }
@@ -46,30 +43,28 @@ const MARKS = `
     d = min(d, max(length(g - vec2(5.4, 0.)) - .08, 0.)); if (g.x > 7.2) d = min(d, abs(length(g - vec2(5.4, 0.)) - 3.4)); if (in1 < 0.) d = min(d, abs(length(a - F) - .8)); return d; }
   float earth(vec2 p, float n, float t){ vec2 g = vec2(${'$'}{FX.toFixed(2)} - abs(p.x), p.y); float e = 1. - length((g - vec2(1.5, 0.)) / vec2(2.3, 3.)); e = max(e, .62 - length((g - vec2(5.4, 0.)) / vec2(1.3, 1.))); e = max(e, .62 - length(p / vec2(1.7, 1.2))); return smoothstep(.12, .5, e + (n - .5) * .8 + (.42 - t) * .5); }`.replace(/\$\{(.*?)\}/g, (_, q) => eval(q));
 function ground() { // the lawn, near and far, in one sheet
-  const t = new THREE.CanvasTexture(grassTile); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(384 / TILE, 384 / TILE); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; const m = meadow(toon({ map: t })), f = m.onBeforeCompile;
-  m.onBeforeCompile = s => { f(s); s.fragmentShader = s.fragmentShader.replace('void main() {', MARKS + '\nvoid main() { float chalk = 0.;').replace('#include <map_fragment>', `#include <map_fragment>
-      float blade = diffuseColor.g; vec2 fa = fieldAt(); float mud = earth(vW.xz, fa.x, blade); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.36, .215, .105) * (.72 + blade * 1.35), mud * .88);
+  const [c, x] = sheet2d(4, 4); x.fillStyle = '#68943a'; x.fillRect(0, 0, 4, 4); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = meadow(toon({ map: t })), f = m.onBeforeCompile; painting('grass', THREE.RepeatWrapping, t => { m.map = t; });
+  m.onBeforeCompile = s => { f(s); s.fragmentShader = s.fragmentShader.replace('void main() {', MARKS + '\nvoid main() { float chalk = 0.;').replace('#include <map_fragment>', `vec2 fa = fieldAt(), gq = vW.xz * vec2(1. / 4.6, -1. / 7.4); // longer than wide: seen along the ground the blades stand up. Two layers, swapped in patches, hide the repeat
+      diffuseColor *= mix(texture2D(map, gq), texture2D(map, gq * vec2(-.83, .83) + vec2(.37, .61)), smoothstep(.42, .58, fa.x));
+      float blade = diffuseColor.g; float mud = earth(vW.xz, fa.x, blade); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.36, .215, .105) * (.72 + blade * 1.35), mud * .88);
       float md = marks(vW.xz) + (blade - .27) * .05, aa = max(fwidth(vW.x), fwidth(vW.z) * .5) * .7; chalk = (1. - smoothstep(.052 - aa * .5, .06 + aa, md)) * mix(1., .72, smoothstep(.3, .5, blade)) * .94; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .85, .76), chalk);`).replace('field(outgoingLight, 0.)', 'field(outgoingLight, chalk)'); };
   m.customProgramCacheKey = () => 'ground'; return m;
 }
 // ---- The town: one painting stood up behind the pitch ------------------------------------------------------------------
 // It runs round three sides, every other copy mirrored so the edges meet, and drifts with the camera like something far away.
-const TOWN = { w: 49, h: 49 * 821 / 1915, z: -40, x: 66, foot: 58 / 821 }, townU = { map: { value: null }, tint: { value: new C3(1, 1, 1) }, lit: { value: 0 }, on: { value: 0 } };
-const PANES = [[402, 336, 27, 34], [570, 336, 22, 30], [450, 562, 130, 52], [788, 410, 18, 26], [840, 558, 24, 32], [1313, 558, 25, 32], [1473, 558, 25, 32], [1618, 562, 13, 34], [1750, 548, 17, 34], [401, 0, 0, 0]].slice(0, 9); // windows in the picture: middle and half size
+const TOWN = { w: 49, h: 49 * 821 / 1915, z: -40, x: 66, foot: 58 / 821 }, townU = { map: { value: null }, tint: { value: new C3(1, 1, 1) }, dark: { value: null }, night: { value: 0 }, on: { value: 0 } };
 function town() {
   const g = new THREE.Group(), tall = 1.95, mat = new THREE.ShaderMaterial({ uniforms: townU, transparent: true, depthWrite: false, side: THREE.DoubleSide,
     vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `uniform sampler2D map; uniform vec3 tint; uniform float lit, on; varying vec2 u;
-      void main(){ vec3 p = texture2D(map, u).rgb; float m = mod(u.x, 2.); vec2 q = vec2((m > 1. ? 2. - m : m) * 1915., (1. - u.y) * 821.); float w = 0.;
-        p = mix(p, vec3(0.003, 0.117, 0.646), max(smoothstep(1.02, 1.3, u.y), step(1., u.y) * smoothstep(260., 150., q.x))); vec3 c = p * tint; // above the picture: a little more tree and cloud, then its own blue, never a house upside down
-        ${PANES.map(a => `w = max(w, smoothstep(5., -2., max(abs(q.x - ${a[0]}.) - ${a[2]}., abs(q.y - ${a[1]}.) - ${a[3]}.)));`).join(' ')}
-        float g = dot(p, vec3(.3, .6, .1)); c = mix(c, vec3(1., .62, .24) * (.35 + g * 1.5), w * lit * .9); gl_FragColor = vec4(c, on * (1. - smoothstep(1.4, 1.93, u.y)));
+    fragmentShader: `uniform sampler2D map, dark; uniform vec3 tint; uniform float night, on; varying vec2 u;
+      void main(){ float m = mod(u.x, 2.), X = (m > 1. ? 2. - m : m) * 1915., up = max(smoothstep(1.02, 1.3, u.y), step(1., u.y) * smoothstep(260., 150., X)); // above the picture: a little more tree and cloud, then its own blue, never a house upside down
+        vec3 c = mix(mix(texture2D(map, u).rgb, vec3(0.003, 0.117, 0.646), up) * tint, mix(texture2D(dark, u).rgb, vec3(0.000, 0.001, 0.048), up), night); gl_FragColor = vec4(c, on * (1. - smoothstep(1.4, 1.93, u.y)));
         #include <colorspace_fragment>
       }` });
   const wall = (len, x, z, ry, u0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(len, TOWN.h * tall), mat), uv = m.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + (uv.getX(i) - .5) * len / TOWN.w, uv.getY(i) * tall); m.position.set(x, TOWN.h * tall / 2 - TOWN.h * TOWN.foot, z); m.rotation.y = ry; m.renderOrder = -8; g.add(m); };
   const L = TOWN.x * 2, D = 100; wall(L, 0, TOWN.z, 0, .5); wall(D, -TOWN.x, TOWN.z + D / 2, Math.PI / 2, .5 - (L + D) / 2 / TOWN.w); wall(D, TOWN.x, TOWN.z + D / 2, -Math.PI / 2, .5 + (L + D) / 2 / TOWN.w);
   scene3.add(g); wave.push(() => { g.position.x = camera.position.x * .42; });
-  if (window.PAINT) createImageBitmap(new Blob([Uint8Array.from(atob(PAINT.day), c => c.charCodeAt(0))], { type: 'image/webp' })).then(b => { const [c, x] = sheet2d(b.width, b.height); x.drawImage(b, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.anisotropy = 8; townU.map.value = t; townU.on.value = 1; });
+  painting('day', THREE.MirroredRepeatWrapping, t => { townU.map.value = t; townU.dark.value ||= t; townU.on.value = 1; }); painting('night', THREE.MirroredRepeatWrapping, t => { townU.dark.value = t; });
 }
 const crowd = [], nets = [], wave = [], lawns = [];
 function shakeNet(s) { nets.forEach(n => { if (n.s === s) n.k = 1; }); }
@@ -105,7 +100,7 @@ function buildPark() {
     const field = (geo2, n, place, tone) => { const m = new THREE.InstancedMesh(geo2, meadow(toon({ vertexColors: true, side: THREE.DoubleSide }), true), n), col = new C3(); m.material.onBeforeCompile = (f => s => { f(s); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.split('gl_FrontFacing ? 1.0 : - 1.0').join('1.0')); })(m.material.onBeforeCompile); m.material.customProgramCacheKey = () => 'blades'; for (let i = 0; i < n; i++) { const [x, z, s] = place(i); M4.compose(new V3(x, 0, z), Q4.setFromEuler(E3.set(0, fr(0, 6.3), 0)), new V3(fr(.8, 1.3), s, fr(.8, 1.3))); m.setMatrixAt(i, M4); col.set(tone[Math.floor(fr(0, tone.length))]); m.setColorAt(i, col); } m.frustumCulled = false; m.receiveShadow = true; scene3.add(m); lawns.push(m); };
     const outside = () => { for (;;) { const x = fr(-36, 36), z = fr(-24, FZ + 7); if (Math.abs(x) > FX + .5 || Math.abs(z) > FZ + .35) { const d = Math.max(Math.abs(x) - FX, Math.abs(z) - FZ); if (Math.abs(x) > FX && Math.abs(x) < FX + 1.8 && Math.abs(z) < GZ + .2) continue; return [x, z, fr(.6, 1.1) * clamp(.55 + d * .28, .5, 1.5)]; } } };
     const inside = () => { for (;;) { const x = fr(-FX - .4, FX + .4), z = fr(-FZ - .4, FZ + .4), g = FX - Math.abs(x); if (Math.hypot((g - 1.5) / 1.9, z / 2.5) < 1 || Math.hypot(x / 1.1, z / .8) < 1 || Math.min(Math.abs(Math.abs(z) - FZ), Math.abs(g), Math.abs(x)) < .09) continue; return [x, z, fr(.5, 1.15)]; } }; // none on bare earth or on the lines
-    field(blade(.17, .02, 4), 9500, inside, [0x5f9032, 0x74a43a, 0x54852e, 0x8cb646]); const edge = i => i < 900 ? [fr(-64, 64), TOWN.z + fr(.1, 1.6), fr(1.4, 3)] : outside(); // tufts along the foot of the painting hide its straight edge
+    field(blade(.17, .02, 4), 9500, inside, [0x5f942e, 0x74a834, 0x4f862c, 0x90b83c]); const edge = i => i < 900 ? [fr(-64, 64), TOWN.z + fr(.1, 1.6), fr(1.4, 3)] : outside(); // tufts along the foot of the painting hide its straight edge
     field(blade(.36, .028, 5), 7100, edge, [0x5a8c30, 0x6f9f38, 0x4b7b2c, 0x86b143]);
     const daisy = (() => { const [c, x] = sheet2d(64, 64); x.fillStyle = '#fff'; for (let i = 0; i < 8; i++) { x.save(); x.translate(32, 32); x.rotate(i * Math.PI / 4); x.beginPath(); x.ellipse(0, -18, 7, 12, 0, 0, 7); x.fill(); x.restore(); } x.fillStyle = '#f2b51e'; x.beginPath(); x.arc(32, 32, 8.5, 0, 7); x.fill(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
     const bloom = new THREE.InstancedMesh(new THREE.PlaneGeometry(.2, .2), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, map: daisy, alphaTest: .5 }), 1100), col = new C3(); bloomMat.push(bloom.material); for (let i = 0; i < 1100; i++) { const on = i < 170, [x, z] = on ? [fr(-FX, FX), fr(-FZ, FZ)] : outside(); M4.compose(new V3(x, on ? .1 : fr(.24, .42), z), Q4.setFromEuler(E3.set(fr(-1.2, -.5), 0, fr(-.4, .4))), new V3(1, 1, 1).multiplyScalar(on ? .6 : fr(.8, 1.35))); bloom.setMatrixAt(i, M4); bloom.setColorAt(i, col.set([0xffffff, 0xffffff, 0xffe04a, 0xffb0cc][Math.floor(fr(0, on ? 3 : 4))])); } bloom.frustumCulled = false; scene3.add(bloom);

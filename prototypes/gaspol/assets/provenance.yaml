@@ -30,7 +30,7 @@
   ships: true
 - path: backdrop.js
   origin: ai
-  tool: "Gemini, by the repo owner; the picture is references/backdrop-day.webp"
+  tool: "Gemini, by the repo owner; the pictures are references/backdrop-day.webp, backdrop-night.webp and grass.webp"
   date: 2026-12-25
   ships: true
 # kids3d.js: the four players are built in code; sizes, colours and poses follow references/*.png, generated with Gemini by the repo owner

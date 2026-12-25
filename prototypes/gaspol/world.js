@@ -284,7 +284,7 @@ const DAY = [
   { at: 0, top: 0x1360d1, low: 0xa9dcff, sunC: 0xfff0b8, sun: 0xffedc4, sunI: 2.75, hs: 0xd6ecff, hg: 0x9cc06a, hI: 1.3, lamp: 0, rim: 0xfff0c8, rk: .35, paint: 0xffffff, dir: [-19, 24, 17] },
   { at: .45, top: 0x4a7fd6, low: 0xffd59a, sunC: 0xffc060, sun: 0xffc98a, sunI: 2.6, hs: 0xffe3c4, hg: 0x9aa35c, hI: 1.15, lamp: 0, rim: 0xffc070, rk: .5, paint: 0xffe2c0, dir: [-24, 13, 12] },
   { at: .7, top: 0x3a3478, low: 0xff8a6a, sunC: 0xff7048, sun: 0xff8a78, sunI: 1.4, hs: 0xb99be0, hg: 0x5a5a70, hI: 1.15, lamp: .75, rim: 0xff9a80, rk: .6, paint: 0xd6a6bc, dir: [-28, 8, 8] },
-  { at: 1, top: 0x0a1238, low: 0x2a4a86, sunC: 0xcfe0ff, sun: 0x9fbcff, sunI: .85, hs: 0x6f8fe0, hg: 0x2c3a58, hI: .95, lamp: 1, rim: 0x9fd0ff, rk: .55, paint: 0x7184be, dir: [12, 24, 12] },
+  { at: 1, top: 0x000b40, low: 0x1c2f74, sunC: 0xcfe0ff, sun: 0x9fbcff, sunI: .85, hs: 0x6f8fe0, hg: 0x2c3a58, hI: .95, lamp: 1, rim: 0x9fd0ff, rk: .55, paint: 0x7184be, dir: [12, 24, 12] },
 ];
 DAY.forEach(d => ['top', 'low', 'sunC', 'sun', 'hs', 'hg', 'rim', 'paint'].forEach(k => { d[k] = new C3(d[k]); }));
 const lamps = [], glows = [], bulbMat = new THREE.MeshBasicMaterial({ color: 0xffffff }), bloomMat = [];
@@ -299,7 +299,7 @@ function setDay(v) {
   const L = num('lamp'); lamps.forEach(l => { l.intensity = L * 70; }); glows.forEach(g => { g.material.opacity = L * g.userData.o; g.visible = L > .02; });
   bulbMat.color.setRGB(lerp(.75, 1.6, L), lerp(.75, 1.35, L), lerp(.7, .8, L));
   shadeK.value = lerp(1, .35, smooth((v - .35) / .5)); bloomMat.forEach(m => m.color.setScalar(lerp(1, .42, smooth((v - .5) / .5))));
-  mix(townU.tint.value, 'paint'); townU.lit.value = L;
+  mix(townU.tint.value, 'paint'); townU.night.value = smooth((v - .55) / .4);
 }
 
 // ---- The park -----------------------------------------------------------------------------
