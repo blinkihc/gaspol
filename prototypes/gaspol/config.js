@@ -17,6 +17,7 @@ window.CONFIG = {
   grip: { value: 38, min: 8, max: 90, step: 1 },                // how sharply a run can bend
   touch_jog: { value: 0.3, min: 0.12, max: 0.6, step: 0.02 },   // seconds between touches of the ball
   touch_sprint: { value: 0.46, min: 0.2, max: 0.8, step: 0.02 },
+  turn_ball: { value: 13, min: 5, max: 25, step: 0.5 },         // radians a second: how fast a foot brings the ball round
   kick_wind: { value: 0.09, min: 0, max: 0.3, step: 0.01 },     // the leg goes back before the ball leaves
   dribble_slow: { value: 0.92, min: 0.5, max: 1, step: 0.01 },  // speed share with the ball
   // passing and lobs

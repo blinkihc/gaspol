@@ -1,6 +1,6 @@
 'use strict';
 // How the kids and the ball move: bodies with weight, and a ball that rolls between touches of the foot.
-const blank = () => ({ run: false, act: null, af: 0, as: 0, brake: 0, tap: 0, ready: 0, duel: 0, duelSide: 0, reach: 0, ex: 0, ez: 0 });
+const blank = () => ({ run: false, act: null, af: 0, as: 0, brake: 0, tap: 0, ready: 0, duel: 0, duelSide: 0, reach: 0, tw: 0, tm: 0, tq: 0, ex: 0, ez: 0 });
 
 function topSpeed(p) {
   const s = state, b = s.ball; let v = p.run ? tune.sprint_speed : tune.jog_speed;
@@ -22,13 +22,15 @@ function weigh(v, wx, wz, own, dt) {
 }
 function turn(p, to, rate, dt) { let e = to - p.face; e = Math.atan2(Math.sin(e), Math.cos(e)); p.face += clamp(e, -rate * dt, rate * dt) * (Math.abs(e) < .15 ? .5 : 1); }
 function runStep(p, dt) {
-  const s = state, b = s.ball, own = b.owner === p, sp = topSpeed(p), wx = p.mx * sp, wz = p.mz * sp, before = len(p.vx, p.vz);
+  const s = state, b = s.ball, own = b.owner === p, sp = topSpeed(p), T = own && b.trap && b.trap.o === p ? b.trap : null, before = len(p.vx, p.vz); let wx = p.mx * sp, wz = p.mz * sp;
+  if (T && !T.on) { const d = dist(p, b) || 1, v = d > .62 ? sp : 1.2; wx = (b.x - p.x) / d * v; wz = (b.z - p.z) / d * v; } else if (T) { wx *= .8; wz *= .8; } // no turning away before the foot is on the ball
   const [af, as] = weigh(p, wx, wz, own, dt), v = len(p.vx, p.vz), want = len(wx, wz); p.af += (af - p.af) * .22; p.as += (as - p.as) * .22;
   const braking = before > 2.4 && af < -tune.brake * .6 && (wx * p.vx + wz * p.vz <= 0 || want < 1); p.brake += ((braking ? 1 : 0) - p.brake) * (braking ? .3 : .16);
   if (braking && before > 4.5 && p.brake > .4) emit(solids, 1, { x: p.x + p.vx * .05, y: .08, z: p.z + p.vz * .05, c: [0xe9e3bd, 0x9bd04a], v0: .6, v1: 2, k: PUFF, s0: .16, s1: .34, grow: 1.1, o: .6 });
   // a defender close to the carrier squares up to the ball and shuffles
   const o = b.owner, mark = o && o.team !== p.team && !p.run && dist(p, b) < 3.4; p.ready += ((mark || (!own && dist(p, b) < 6 && v < 1) ? 1 : 0) - p.ready) * .1;
   if (p.act) turn(p, p.act.aim, 20, dt);
+  else if (T) turn(p, T.on ? T.a : Math.atan2(b.x - p.x, b.z - p.z), 24, dt);
   else if (mark || (!own && v < .6 && want < .3)) turn(p, Math.atan2(b.x - p.x, b.z - p.z), 9, dt);
   else if (v > .5 || want > .3) turn(p, Math.atan2(p.vx * .7 + wx * .4, p.vz * .7 + wz * .4), lerp(16, 10, clamp(v / tune.sprint_speed, 0, 1)), dt);
 }
@@ -36,19 +38,30 @@ function ahead(p, T) { // where this kid will be in T seconds with the stick hel
   const q = { x: p.x, z: p.z, vx: p.vx, vz: p.vz }, sp = topSpeed(p), n = Math.max(1, Math.round(T * 30)), h = T / n;
   for (let i = 0; i < n; i++) { weigh(q, p.mx * sp, p.mz * sp, true, h); q.x += q.vx * h; q.z += q.vz * h; } q.x = clamp(q.x, -FX + .3, FX - .3); q.z = clamp(q.z, -FZ + .3, FZ - .3); return q;
 }
+// A turn with the ball: the foot gets to it first, then ball, foot and body come round together. The far foot pushes it across; a sharp turn or a stop is done with the sole.
+const angle = a => Math.atan2(Math.sin(a), Math.cos(a));
+function trap(o, h, moving, dt) { // true while the foot has the ball
+  const b = state.ball, T = b.trap, far = dist(o, b), at = Math.atan2(b.x - o.x, b.z - o.z); T.t += dt; let e = angle(h - (T.on ? T.a : at));
+  if (!T.on) { T.sg = e < 0 ? -1 : 1; T.sharp = Math.abs(e) > 1.9 || !moving; T.span = Math.max(.3, Math.abs(e)); o.tq = -T.sg; o.tm = T.sharp ? 2 : 1; const s = len(b.vx, b.vz), n = Math.max(0, s - 60 * dt); if (s) { b.vx *= n / s; b.vz *= n / s; } b.x += b.vx * dt; b.z += b.vz * dt; if (T.t > .04 && far < 1) { T.on = true; T.a = at; T.r = far; } else if (T.t > .6) b.trap = null; return true; }
+  if (Math.abs(e) > 2.5) e = T.sg * Math.abs(e); const w = tune.turn_ball * dt, k = clamp(Math.abs(e) / T.span, 0, 1), r = T.sharp ? .46 - .1 * Math.sin(Math.PI * k) : .5, ox = b.x, oz = b.z; T.a += clamp(e, -w, w); T.r += (r - T.r) * (1 - Math.exp(-16 * dt));
+  b.x = o.x + Math.sin(T.a) * T.r; b.z = o.z + Math.cos(T.a) * T.r; b.vx = (b.x - ox) / dt; b.vz = (b.z - oz) / dt; if (Math.abs(angle(h - T.a)) < .2 && (moving || len(o.vx, o.vz) < .5)) { b.trap = null; b.tch = 0; b.since = 1; b.go = moving; if (moving) { b.hx = Math.sin(h); b.hz = Math.cos(h); } } return true;
+}
 // The ball at a kid's feet. Each touch rolls it to where the foot will be next; between touches it only rolls.
 function dribble(o, dt) {
   const b = state.ball, L = len(o.mx, o.mz), v = len(o.vx, o.vz), ox = b.x, oz = b.z, far = dist(o, b);
   const hx = L > .15 ? o.mx / L : Math.sin(o.face), hz = L > .15 ? o.mz / L : Math.cos(o.face); b.tch -= dt; b.y += (.27 - b.y) * (1 - Math.exp(-16 * dt));
   const hold = (x, z, k) => { const q = 1 - Math.exp(-k * dt); b.x += (x - b.x) * q; b.z += (z - b.z) * q; b.vx = (b.x - ox) / dt; b.vz = (b.z - oz) / dt; b.tch = 0; };
+  if (b.trap && (b.trap.o !== o || o.act || o.anim !== 'run')) b.trap = null; let foot = 0;
   if (o.anim === 'trick' && o.how === 'chip') { const k = clamp(o.at / .34, 0, 1); hold(o.x + Math.sin(o.face) * (.3 + .4 * k), o.z + Math.cos(o.face) * (.3 + .4 * k), 30); b.y = .27 + 1.35 * Math.sin(Math.PI * k); }
   else if (o.anim === 'fake') hold(o.x + Math.sin(o.face) * .5, o.z + Math.cos(o.face) * .5, 22);
   else if (o.anim === 'trick') { const a = o.face + Math.sin(o.at * 24) * .9; hold(o.x + Math.sin(a) * .42, o.z + Math.cos(a) * .42, 26); }
   else if (o.act) hold(o.x + Math.sin(o.act.aim) * .52 + o.vx * .03, o.z + Math.cos(o.act.aim) * .52 + o.vz * .03, 20);
-  else if (v < .5 && L < .15) hold(o.x + Math.sin(o.face) * .48, o.z + Math.cos(o.face) * .48, 9);
+  else if (v < .5 && L < .15) { b.trap = null; hold(o.x + Math.sin(o.face) * .46, o.z + Math.cos(o.face) * .46, 9); if (o.tw < .1) { o.tm = 2; o.tq = -1; } foot = o.tm === 2 ? 1 : 0; } // resting under the sole
+  else if (o.anim === 'run' && (b.trap || (far < 1.25 && (Math.abs(angle(Math.atan2(hx, hz) - Math.atan2(b.x - o.x, b.z - o.z))) > .75 || (L <= .15 && b.go && v > 2.2))))) { b.trap ||= { o, t: 0, on: false }; trap(o, Math.atan2(hx, hz), L > .15, dt); foot = 1; if (o.tm === 2 && b.trap && b.trap.on && Math.random() < .4) emit(solids, 1, { x: b.x, y: .06, z: b.z, c: 0x9bd04a, v0: .4, v1: 1.6, vy: .8, g: 7, k: PAPER, s0: .06, s1: .12, grow: -1, o: .8 }); }
   else {
     const moving = L > .15, turned = b.hx * hx + b.hz * hz < .9 || b.go !== moving;
-    if (far < 1.15 && (b.tch <= 0 || (turned && b.since > .1))) { // a touch
+    if (turned && b.since > .1) b.tch = Math.min(b.tch, .05); if (b.tch < .075 && far < 1) { if (o.tw < .1) { o.tm = 0; o.tq = 0; } foot = 1; } else if (b.since < .05) foot = 1; // the foot swings out to meet it
+    if (far < 1.15 && b.tch <= 0) { // a touch
       const fast = o.run && moving && v > tune.jog_speed * .8, T = fast ? tune.touch_sprint : tune.touch_jog, drag = fast ? 20 : 14, q = ahead(o, T), back = b.hx * hx + b.hz * hz < -.4 ? .2 : 0;
       const tx = q.x + hx * (moving ? .55 : .48), tz = q.z + hz * (moving ? .55 : .48) + back, dx = (tx - b.x) / T, dz = (tz - b.z) / T, d = len(dx, dz) || 1, k = (d + drag * T / 2) / d;
       if (d > .4) { b.vx = dx * k; b.vz = dz * k; } b.drag = drag; b.tch = T; b.since = 0; b.hx = hx; b.hz = hz; b.go = moving; o.tap = 1; if (!o.team) noise(.03, fast ? .16 : .08, 700);
@@ -57,7 +70,7 @@ function dribble(o, dt) {
     if (far > 1.25) { const q = 1 - Math.exp(-5 * dt); b.x += (o.x + hx * .6 - b.x) * q; b.z += (o.z + hz * .6 - b.z) * q; }
     if (far > 2.6) { b.owner = null; b.last = o; }
   }
-  b.since += dt; b.vy = 0; b.z = clamp(b.z, -FZ + .2, FZ - .2);
+  o.tw += (foot - o.tw) * (1 - Math.exp(-(foot ? 34 : 18) * dt)); b.since += dt; b.vy = 0; b.z = clamp(b.z, -FZ + .2, FZ - .2);
   if (Math.abs(b.x) > FX - .2) { if (state.phase === 'play' && Math.abs(b.z) < GZ - .15 && b.x * dirOf(o.team) > 0) { if (Math.abs(b.x) > FX) { b.owner = null; b.last = o; return goal(o.team); } } else b.x = clamp(b.x, -FX + .2, FX - .2); }
 }
 function meet(p, sp = topSpeed(p)) { // the first place where this kid can reach the rolling ball

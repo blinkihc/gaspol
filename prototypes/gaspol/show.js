@@ -47,7 +47,7 @@ function rush(p, dt) {
 }
 
 // ---- Replay: the last seconds are kept as plain numbers and played back by the same drawing code -------------------
-const TAPE = 660, PF = ['x', 'y', 'z', 'vx', 'vz', 'at', 'af', 'as', 'brake', 'tap', 'ready', 'duel', 'duelSide', 'reach', 'side', 'stun', 'face'], BF = ['x', 'y', 'z', 'vx', 'vy', 'vz'], MOVES = ['run', 'kick', 'bike', 'slide', 'trick', 'fake', 'tumble', 'wobble', 'dive', 'hold', 'save', 'cheer', 'plane', 'sad', 'throw', 'punt', 'parry', 'pala', 'protes', 'gebuk', 'lemas'], KINDS = [null, 'shot', 'fire', 'bike'];
+const TAPE = 660, PF = ['x', 'y', 'z', 'vx', 'vz', 'at', 'af', 'as', 'brake', 'tap', 'ready', 'duel', 'duelSide', 'reach', 'tw', 'tm', 'tq', 'side', 'stun', 'face'], BF = ['x', 'y', 'z', 'vx', 'vy', 'vz'], MOVES = ['run', 'kick', 'bike', 'slide', 'trick', 'fake', 'tumble', 'wobble', 'dive', 'hold', 'save', 'cheer', 'plane', 'sad', 'throw', 'punt', 'parry', 'pala', 'protes', 'gebuk', 'lemas'], KINDS = [null, 'shot', 'fire', 'bike'];
 const PN = PF.length + 1, FN = PN * 6 + BF.length + 8, tape = { data: new Float32Array(TAPE * FN), n: 0, strike: -9, goal: -9 };
 function wipe() { tape.n = 0; tape.strike = tape.goal = -9; }
 function record() {

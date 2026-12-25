@@ -8,8 +8,8 @@ Game bola taman 2 lawan 2 di browser: anak-anak bergaya kartun, tendangan salto 
 |---|---|---|
 | Lari | geser jari di kiri | WASD atau panah |
 | Tembak (tahan = kencang) | TEMBAK | Spasi |
-| Oper | OPER | J |
-| Lambung | LAMBUNG | K |
+| Oper / tanpa bola: ganti pemain | OPER / GANTI | J |
+| Lambung / tanpa bola: teman ikut merebut (tahan) | LAMBUNG / BANTU | K |
 | Gocek / tekel | GOCEK / TEKEL | L |
 
 Salto: tekan LAMBUNG, lalu TEMBAK saat bola turun.
@@ -36,6 +36,8 @@ Dua game dimainkan dan dibandingkan dengan Gaspol: Tarkam (kode yang disajikan k
 | Baju dan rambut tertiup angin | Bicycle Kicks | `blow`, `BLOW` (kids3d.js) | kuncir ikut berayun |
 | Rumput dan garis saat ngebut | Bicycle Kicks | `rush` (show.js) | warna tim |
 | Lawan menekan, mundur, menekan lagi | Tarkam | `pressing`, `hunt` (feel.js) | adu bahu: `shoulders` |
+| Bola dibawa kaki saat berbalik dan berhenti | masukan main sendiri | `trap` (feel.js), `gait` (world.js) | sisi dalam kaki atau telapak, bola diinjak saat diam |
+| Tombol berganti arti saat bertahan | Tarkam | `defending`, `swap`, `chase` (index.html) | REBUT dan BANTU |
 | Gocek, tipuan tembak, cungkil | Tarkam | `trick`, `fool` (index.html) | kiper ikut tertipu |
 | Tembakan melengkung | Tarkam | `stepBall`, `tune.curl` | |
 | Tayangan ulang gol | Tarkam | show.js | salto diperlambat |
@@ -43,4 +45,4 @@ Dua game dimainkan dan dibandingkan dengan Gaspol: Tarkam (kode yang disajikan k
 | Kiper terbang, mendarat, menggulung, bangun | Tarkam | `DIVE` (moves.js) | tinggi lompatan ikut bola, sarung tangan mengejar bola |
 | Kiper memegang, melempar, menendang bola | Tarkam | `grab`, `throw`, `punt` (moves.js), `carry` (feel.js) | tangan dihitung menempel ke bola |
 | Selebrasi berbeda-beda | Tarkam | `PLAY`, `TAUNT` (moves.js) | sembilan gaya mengejek dan balon kata |
-| Tim yang kebobolan bereaksi | Tarkam | `feelings` (moves.js) | jalan lemas, protes, ngamuk, kiper memukul rumput |
+| Tim yang kebobolan bereaksi | Tarkam | `feelings` (moves.js) | menyingkir ke belakang, jalan lemas, kiper memukul rumput |

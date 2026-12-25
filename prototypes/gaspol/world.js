@@ -207,7 +207,7 @@ class Kid {
       J['fore' + q].rotation.set(-lerp(bend + sg * .42 * f2 * go, .55, Math.max(near, w)), 0, 0); }
     // legs: from where the foot must be, back to the knee and the hip
     const len = this.L1 + this.L2 - this.ank, step = Math.min(.5 + .16 * jog + .16 * fast, cyc * .62), duty = step / cyc, fore = step * lerp(.52, .44, fast), aft = fore - step, lift = lerp(.1, lerp(.2, .34, fast), jog), ux = v > .05 ? vs / v : 0, uz = v > .05 ? vf / v : 0;
-    const reach = ease('reach', M.reach || 0, 1 - Math.exp(-24 * dt)); if (M.reach && reach < .15) this.lead = M.bx > 0 ? 'L' : 'R';
+    const reach = ease('reach', M.reach || 0, 1 - Math.exp(-24 * dt)), tw = this.bl ? M.tw || 0 : 0; if (tw < .12) this.foot = 0; else if (!this.foot) this.foot = M.tq || ((this.st + .5) % 1 > this.st ? 1 : -1); if (M.reach && reach < .15) this.lead = M.bx > 0 ? 'L' : 'R';
     for (const [q, sg] of [['L', 1], ['R', -1]]) {
       const k = (this.st + (sg > 0 ? .5 : 0)) % 1; let r, up = 0, tip = 0;
       if (k < duty) { const e = k / duty, off = smooth((e - .5) / .5); r = lerp(fore, aft, e); tip = -.24 * (1 - smooth(e / .25)) + .85 * off * off; up = .085 * off * off; }
@@ -216,6 +216,9 @@ class Kid {
       const br = M.brake || 0; if (br > .02) { const F = q === (this.st < .5 ? 'L' : 'R'); x = lerp(x, sg * this.hipX * 1.5, br); z = lerp(z, F ? .42 : -.02, br); y = lerp(y, this.ank + (F ? .02 : 0), br); tip = lerp(tip, F ? -.35 : 0, br); }
       if (q === 'R' && wind > .01) { x = lerp(x, -.14, wind); y = lerp(y, .42, wind); z = lerp(z, -.44, wind); tip = lerp(tip, 1.0, wind); }
       if (q === this.lead && reach > .02) { x = lerp(x, clamp(M.bx / S, -.5, .5), reach); z = lerp(z, clamp(M.bz / S, .1, .66), reach); y = lerp(y, this.ank + .07, reach); tip = lerp(tip, .1, reach); }
+      if (tw > .02 && this.foot) { // on the ball: 0 pushed with the toes, 1 brought round with the inside, 2 rolled under the sole
+        if (sg === this.foot) { const b = this.bl, m = Math.round(M.tm), bx = clamp(b.x, -.55, .55); x = lerp(x, m === 1 ? bx + sg * .19 : bx, tw); y = lerp(y, m === 2 ? b.y + .06 + .155 + this.ank * .8 : this.ank + .03, tw); z = lerp(z, clamp(b.z - (m === 1 ? .02 : m === 2 ? .1 : .27), -.3, .68), tw); tip = lerp(tip, m === 2 ? -.12 : .1, tw); }
+        else { y = lerp(y, this.ank + .02, tw * .85); if (Math.round(M.tm)) { const near = clamp(1 - Math.abs(this.bl.z) / .6, 0, 1); z = lerp(z, Math.min(z, this.bl.z - .26), tw); x = lerp(x, sg * Math.max(sg * x, this.hipX * (1 + near)), tw); } } }
       this.leg(q, sg, x, y, z, tip);
     }
     if (J.tail) { const a = this.air.value; J.tail.rotation.set(clamp(-a.z * 4.6 - a.y * 3 + .1 * bob * go, -.5, 1.35), 0, clamp(a.x * 3, -.7, .7) + .12 * s(d) * go); }
