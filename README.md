@@ -12,7 +12,7 @@ Game bola taman 2 lawan 2 di browser: anak-anak bergaya kartun, tendangan salto 
 | Lambung / tanpa bola: teman ikut merebut (tahan) | LAMBUNG / BANTU | K |
 | Gocek / tekel | GOCEK / TEKEL | L |
 
-Salto: tekan LAMBUNG, lalu TEMBAK saat bola turun.
+Salto: tekan LAMBUNG, lalu TEMBAK saat bola turun. GOCEK dan salto punya beberapa jurus yang dipilih game dari situasinya; aturannya ada di `design/skills.md`.
 
 Lapangannya 44 x 25 meter dan terbuka: lewat garis samping bola melambat di rumput panjang dan boleh dikejar; lewat garis gawang jadi bola kiper.
 

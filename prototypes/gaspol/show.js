@@ -47,7 +47,7 @@ function rush(p, dt) {
 }
 
 // ---- Replay: the last seconds are kept as plain numbers and played back by the same drawing code -------------------
-const TAPE = 660, PF = ['x', 'y', 'z', 'vx', 'vz', 'at', 'af', 'as', 'brake', 'tap', 'ready', 'duel', 'duelSide', 'reach', 'tw', 'tm', 'tq', 'side', 'stun', 'face'], BF = ['x', 'y', 'z', 'vx', 'vy', 'vz'], MOVES = ['run', 'kick', 'bike', 'slide', 'trick', 'fake', 'tumble', 'wobble', 'dive', 'hold', 'save', 'cheer', 'plane', 'sad', 'throw', 'punt', 'parry', 'pala', 'protes', 'gebuk', 'lemas'], KINDS = [null, 'shot', 'fire', 'bike'];
+const TAPE = 660, PF = ['x', 'y', 'z', 'vx', 'vz', 'at', 'af', 'as', 'brake', 'tap', 'ready', 'duel', 'duelSide', 'reach', 'tw', 'tm', 'tq', 'side', 'stun', 'face'], BF = ['x', 'y', 'z', 'vx', 'vy', 'vz'], MOVES = ['run', 'kick', 'bike', 'slide', 'trick', 'fake', 'tumble', 'wobble', 'dive', 'hold', 'save', 'cheer', 'plane', 'sad', 'throw', 'punt', 'parry', 'pala', 'protes', 'gebuk', 'lemas', ...Object.keys(DRIBBLE), ...Object.keys(VOLLEY)], KINDS = [null, 'shot', 'fire', 'bike'];
 const PN = PF.length + 1, FN = PN * 6 + BF.length + 8, tape = { data: new Float32Array(TAPE * FN), n: 0, strike: -9, goal: -9 };
 function wipe() { tape.n = 0; tape.strike = tape.goal = -9; }
 function record() {
@@ -79,5 +79,5 @@ function stepReplay() {
 function drawReplay() {
   const real = state; state = play2.view; try { draw3D(); ctx.clearRect(0, 0, W, H); const [x, y] = project(state.ball.x, state.ball.y, state.ball.z); if (state.lines > .02) speedLines(state.lines, x, y); if (state.flash > .01) { ctx.fillStyle = `rgba(255,250,225,${state.flash * .75})`; ctx.fillRect(0, 0, W, H); } } finally { state = real; }
   const h = H * .1 * smooth(play2.t / .25); ctx.fillStyle = '#1c1030'; ctx.fillRect(0, 0, W, h); ctx.fillRect(0, H - h, W, h); panel(24, 18, 172, 50, 12, '#e8402a'); if (Math.sin(play2.t * 7) > -.3) { ctx.beginPath(); ctx.arc(50, 43, 8, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); } text('ULANG', 68, 45, 32, '#fff', 'left');
-  text(`${real.scorer.name}${real.kind === 'bike' ? ' - SALTO!' : ''}`, W / 2, H - h / 2, 32, '#ffd23f'); text(touch ? 'Sentuh: lewati' : 'SPASI: lewati', W - 28, H - h / 2, 24, '#fff', 'right');
+  text(`${real.scorer.name}${real.kind === 'bike' ? ` - ${VOLLEY[real.volley].name}!` : ''}`, W / 2, H - h / 2, 32, '#ffd23f'); text(touch ? 'Sentuh: lewati' : 'SPASI: lewati', W - 28, H - h / 2, 24, '#fff', 'right');
 }

@@ -1,6 +1,6 @@
 # Jurus: gocek dan salto situasional
 
-Status: gerakan sudah dibuat di `prototypes/gaspol/skills.js`, **belum disambungkan ke tombol**. Game masih memakai gocek dan salto lama.
+Status: terpasang (`prototypes/gaspol/skills.js`). Angka peluang ada di `config.js` dan di awal tiap jurus.
 
 Tombol tidak bertambah. Game memilih varian dari situasi saat tombol ditekan.
 
@@ -21,8 +21,8 @@ Tanpa lawan di dekatmu: gunting. TEMBAK ditahan lalu GOCEK tetap jadi tembakan p
 
 | Jurus | Dipilih kalau | Bola dikenai | Hasil |
 |---|---|---|---|
-| Kalajengking | bola jatuh di belakang badan dan kamu menghadap gawang | dua tumit, di atas punggung | melambung, kiper telat membaca |
+| Kalajengking | kamu menunggu sampai bola turun (di bawah 2 m) di belakang badan | dua tumit, di atas punggung | melambung, kiper telat membaca |
 | Gunting samping | umpan datang dari sisi lapangan | punggung kaki, setinggi dada | mendatar dan paling kencang |
-| Salto belakang | selain itu | punggung kaki, di atas kepala | dari titik tertinggi, sulit diblok |
+| Salto belakang | bola masih tinggi, atau analog ditarik menjauhi gawang | punggung kaki, di atas kepala | dari titik tertinggi, sulit diblok |
 
-Angka hasil (kecepatan, peluang) ditentukan saat penyambungan, lalu diuji supaya tidak ada jurus yang selalu paling untung.
+Penerima umpan lambung otomatis berbalik ke arah bola, jadi pembeda salto belakang dan kalajengking adalah kapan TEMBAK ditekan, bukan arah badan.

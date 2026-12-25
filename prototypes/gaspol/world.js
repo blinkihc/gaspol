@@ -183,7 +183,7 @@ class Kid {
   keys(K, t) { let i = 0; while (i < K.length - 2 && t > K[i + 1][0]) i++; const f = smooth((t - K[i][0]) / (K[i + 1][0] - K[i][0])); return this.frame(K[i][1].map((v, n) => lerp(v, K[i + 1][1][n], f))); }
   pose(anim, t, speed, dt) { // whatever the move, the body flows into it from where it was
     const rig = this.rig ||= Object.keys(this.J).filter(n => n !== 'torso' && this.J[n]).map(n => this.J[n]), fresh = anim !== this.mode || t < this.modeT - .05;
-    if (fresh) { this.from = this.drawn ? rig.map(b => b.quaternion.clone()) : null; this.fromY = this.body.position.clone(); this.fade = 0; this.fadeFor = { kick: .05, bike: .07, dive: .07, slide: .08, tumble: .07, wobble: .08, trick: .05, run: .16, cheer: .2, sad: .4 }[anim] || (typeof FADES !== 'undefined' && FADES[anim]) || .13; this.mode = anim; }
+    if (fresh) { this.from = this.drawn ? rig.map(b => b.quaternion.clone()) : null; const left = typeof VOLLEY !== 'undefined' && VOLLEY[this.mode]; if (left && left.turn && this.from) this.from[rig.indexOf(this.J.body)].premultiply(Q4.setFromAxisAngle(tv.set(0, 1, 0), -left.turn * (this.side || 1))); /* the root has taken over that turn */ this.fromY = this.body.position.clone(); this.fade = 0; this.fadeFor = { kick: .05, bike: .07, dive: .07, slide: .08, tumble: .07, wobble: .08, trick: .05, run: .16, cheer: .2, sad: .4 }[anim] || (typeof FADES !== 'undefined' && FADES[anim]) || .13; this.mode = anim; }
     this.modeT = t; this.dtk = dt; this.act(anim, t, speed, dt, fresh); this.fade = Math.min(1, this.fade + dt / this.fadeFor);
     if (this.from && this.fade < 1) { const k = this.fade * this.fade * (3 - 2 * this.fade); rig.forEach((b, i) => { Q4.copy(this.from[i]).slerp(b.quaternion, k); b.quaternion.copy(Q4); }); this.body.position.lerpVectors(this.fromY, this.body.position, k); }
     this.drawn = true;
@@ -237,12 +237,7 @@ class Kid {
       this.gait(this.m || { vf: speed, vs: 0, af: 0, as: 0, brake: 0, tap: 0, ready: 0, look: s(this.ph * .3) * .2 }, dt); return;
     } else if (anim === 'kick') this.set(this.keys(KICK, t), .6);
     else if (anim === 'fake') this.set(this.keys(FAKE, t), .6);
-else if (anim === 'bike') { // leap, flip backwards, scissor over the head, land on both feet
-      const turn = t < .3 ? -2.95 * smooth(t / .3) : -2.95 - 3.333 * smooth((t - .3) / .42), hit = smooth((t - .2) / .1), done = smooth((t - .4) / .3);
-      this.set([0, 0, 0, 0, -.35, 0, lerp(-1.5, .25, hit) * (1 - done), lerp(1.4, .7, hit) * (1 - done), lerp(.7, -.35, hit) * (1 - done), lerp(1.3, .02, hit) * (1 - done), -.4, 1.5, -.3, -.4, -1.5, -.3], .6);
-      this.body.rotation.x = turn; this.p[1] = turn < -6.2 ? 0 : turn;
-    } else if (anim === 'slide') this.set([-.36, -.95, .2, 0, .7, 0, -.5, .15, -.35, 2.1, .9, .6, -.2, .7, -.9, -.2], .4);
-    else if (anim === 'trick') { this.ph += dt * 14; this.set([-.05, .15, t * 21, 0, 0, 0, s(this.ph) * .6, .5, -s(this.ph) * .6, .5, -.2, 1.2, -.4, -.2, -1.2, -.4], .7); if (t > .28) this.p[2] = 0; }
+    else if (anim === 'slide') this.set([-.36, -.95, .2, 0, .7, 0, -.5, .15, -.35, 2.1, .9, .6, -.2, .7, -.9, -.2], .4);
     else if (anim === 'tumble') this.set([-.4 + .2 * Math.abs(s(t * 7)), 1.4 + t * 1.5, 0, s(t * 9) * .4, .3, 0, -.9, 1.3, -.5, 1.2, -2.3, .5, -.5, -2.2, -.5, -.5], .35);
     else if (anim === 'dive') { // off one foot, flat out, hands first, then up again
       const up = smooth(t / .16) * (1 - smooth((t - .62) / .3)), q = this.side || 1; this.set([-.3 * smooth((t - .2) / .25) * up, .05, 0, -1.42 * q * up, -.15, 0, -.25 * up, .5 * up, .2 * up, .9 * up, -2.95 * up, .25, -.12, -2.95 * up, -.25, -.12, .2 * up, -.2 * up], .5);

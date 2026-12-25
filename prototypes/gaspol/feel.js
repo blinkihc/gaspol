@@ -52,9 +52,8 @@ function dribble(o, dt) {
   const hx = L > .15 ? o.mx / L : Math.sin(o.face), hz = L > .15 ? o.mz / L : Math.cos(o.face); b.tch -= dt; b.y += (.27 - b.y) * (1 - Math.exp(-16 * dt));
   const hold = (x, z, k) => { const q = 1 - Math.exp(-k * dt); b.x += (x - b.x) * q; b.z += (z - b.z) * q; b.vx = (b.x - ox) / dt; b.vz = (b.z - oz) / dt; b.tch = 0; };
   if (b.trap && (b.trap.o !== o || o.act || o.anim !== 'run')) b.trap = null; let foot = 0;
-  if (o.anim === 'trick' && o.how === 'chip') { const k = clamp(o.at / .34, 0, 1); hold(o.x + Math.sin(o.face) * (.3 + .4 * k), o.z + Math.cos(o.face) * (.3 + .4 * k), 30); b.y = .27 + 1.35 * Math.sin(Math.PI * k); }
-  else if (o.anim === 'fake') hold(o.x + Math.sin(o.face) * .5, o.z + Math.cos(o.face) * .5, 22);
-  else if (o.anim === 'trick') { const a = o.face + Math.sin(o.at * 24) * .9; hold(o.x + Math.sin(a) * .42, o.z + Math.cos(a) * .42, 26); }
+  if (DRIBBLE[o.anim]) return skillBall(o, dt);
+  if (o.anim === 'fake') hold(o.x + Math.sin(o.face) * .5, o.z + Math.cos(o.face) * .5, 22);
   else if (o.act) hold(o.x + Math.sin(o.act.aim) * .52 + o.vx * .03, o.z + Math.cos(o.act.aim) * .52 + o.vz * .03, 20);
   else if (v < .5 && L < .15) { b.trap = null; hold(o.x + Math.sin(o.face) * .46, o.z + Math.cos(o.face) * .46, 9); if (o.tw < .1) { o.tm = 2; o.tq = -1; } foot = o.tm === 2 ? 1 : 0; } // resting under the sole
   else if (o.anim === 'run' && (b.trap || (far < 1.25 && (Math.abs(angle(Math.atan2(hx, hz) - Math.atan2(b.x - o.x, b.z - o.z))) > .75 || (L <= .15 && b.go && v > 2.2))))) { b.trap ||= { o, t: 0, on: false }; trap(o, Math.atan2(hx, hz), L > .15, dt); foot = 1; if (o.tm === 2 && b.trap && b.trap.on && Math.random() < .4) emit(solids, 1, { x: b.x, y: .06, z: b.z, c: 0x9bd04a, v0: .4, v1: 1.6, vy: .8, g: 7, k: PAPER, s0: .06, s1: .12, grow: -1, o: .8 }); }
@@ -98,7 +97,7 @@ function keep(p, dt) {
   if (b.owner === p) { p.mx = p.mz = 0; p.think -= dt; if (p.act) return; if (p.anim === 'hold') { const m = openMate(p); turn(p, Math.atan2(m.x - p.x, m.z - p.z), 4, dt); } if (p.think <= 0) begin(p, dist(p, openMate(p)) > 13 ? 'lob' : 'pass', 0, 0); return; }
   if (p.anim === 'dive') return; if (s.out) { goToExact(p, line + d * .9, 0); return; }
   if (k && k.team !== p.team) {
-    if (p.seen !== k) { p.seen = k; p.react = (k.kind === 'shot' ? tune.keep_react : tune.keep_react_bike) * (.85 + rng() * .4); }
+    if (p.seen !== k) { p.seen = k; p.react = (k.kind === 'shot' ? tune.keep_react : tune.keep_react_bike * (k.late || 1)) * (.85 + rng() * .4); }
     const t = (p.x - b.x) / (b.vx || .01); if ((k.age || 0) < p.react || t < 0) return; const z = b.z + b.vz * t, gap = z - p.z;
     if (Math.abs(z) > GZ + .7) return;
     if (Math.abs(gap) > .4 && t < .5) { setAnim(p, 'dive'); const way = Math.sign(gap); p.side = -way * d; p.face = d * Math.PI / 2; p.vx = d * .6; p.jump = clamp((b.y + b.vy * t - 9 * t * t - .55) * .75, .1, .62); p.vz = clamp((Math.abs(gap) - .45) / Math.max(t, .06), 1.5, tune.keep_dive) * way; p.noBall = 0; return; } // side: which arm leads, seen from the keeper

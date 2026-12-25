@@ -38,7 +38,7 @@ window.CONFIG = {
   // tackles and tricks
   slide_speed: { value: 11, min: 6, max: 18, step: 0.5 },
   slide_reach: { value: 1.15, min: 0.5, max: 2, step: 0.05 },
-  trick_speed: { value: 9.5, min: 6, max: 18, step: 0.5 },
+  trick_exit: { value: 7, min: 3, max: 12, step: 0.5 },         // metres a second out of a move
   trick_wait: { value: 1.3, min: 0.3, max: 4, step: 0.1 },
   // Gaspol meter, out of 100
   meter_pass: { value: 18, min: 0, max: 100, step: 1 },
