@@ -258,7 +258,7 @@ else if (anim === 'bike') { // leap, flip backwards, scissor over the head, land
 
 // ---- Scene, sky and lights ----------------------------------------------------------------
 const scene3 = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.1, 320);
-scene3.fog = new THREE.Fog(0xbfe8ff, 45, 170);
+scene3.fog = new THREE.Fog(0xbfe8ff, 70, 260);
 const hemi = new THREE.HemisphereLight(0xffffff, 0x88aa66, 1), sun = new THREE.DirectionalLight(0xffffff, 2);
 sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
 Object.assign(sun.shadow.camera, { left: -25, right: 25, top: 21, bottom: -21, near: 1, far: 110 });
@@ -281,13 +281,13 @@ sky.renderOrder = -10; scene3.add(sky);
 
 // Day to night: four looks, blended.
 const DAY = [
-  { at: 0, top: 0x1668d2, low: 0xa9dcff, sunC: 0xfff0b8, sun: 0xffedc4, sunI: 2.75, hs: 0xd6ecff, hg: 0x9cc06a, hI: 1.3, lamp: 0, rim: 0xfff0c8, rk: .35, dir: [-19, 24, 17] },
-  { at: .45, top: 0x4a7fd6, low: 0xffd59a, sunC: 0xffc060, sun: 0xffc98a, sunI: 2.6, hs: 0xffe3c4, hg: 0x9aa35c, hI: 1.15, lamp: 0, rim: 0xffc070, rk: .5, dir: [-24, 13, 12] },
-  { at: .7, top: 0x3a3478, low: 0xff8a6a, sunC: 0xff7048, sun: 0xff8a78, sunI: 1.4, hs: 0xb99be0, hg: 0x5a5a70, hI: 1.15, lamp: .75, rim: 0xff9a80, rk: .6, dir: [-28, 8, 8] },
-  { at: 1, top: 0x0a1238, low: 0x2a4a86, sunC: 0xcfe0ff, sun: 0x9fbcff, sunI: .85, hs: 0x6f8fe0, hg: 0x2c3a58, hI: .95, lamp: 1, rim: 0x9fd0ff, rk: .55, dir: [12, 24, 12] },
+  { at: 0, top: 0x1360d1, low: 0xa9dcff, sunC: 0xfff0b8, sun: 0xffedc4, sunI: 2.75, hs: 0xd6ecff, hg: 0x9cc06a, hI: 1.3, lamp: 0, rim: 0xfff0c8, rk: .35, paint: 0xffffff, dir: [-19, 24, 17] },
+  { at: .45, top: 0x4a7fd6, low: 0xffd59a, sunC: 0xffc060, sun: 0xffc98a, sunI: 2.6, hs: 0xffe3c4, hg: 0x9aa35c, hI: 1.15, lamp: 0, rim: 0xffc070, rk: .5, paint: 0xffe2c0, dir: [-24, 13, 12] },
+  { at: .7, top: 0x3a3478, low: 0xff8a6a, sunC: 0xff7048, sun: 0xff8a78, sunI: 1.4, hs: 0xb99be0, hg: 0x5a5a70, hI: 1.15, lamp: .75, rim: 0xff9a80, rk: .6, paint: 0xd6a6bc, dir: [-28, 8, 8] },
+  { at: 1, top: 0x0a1238, low: 0x2a4a86, sunC: 0xcfe0ff, sun: 0x9fbcff, sunI: .85, hs: 0x6f8fe0, hg: 0x2c3a58, hI: .95, lamp: 1, rim: 0x9fd0ff, rk: .55, paint: 0x7184be, dir: [12, 24, 12] },
 ];
-DAY.forEach(d => ['top', 'low', 'sunC', 'sun', 'hs', 'hg', 'rim'].forEach(k => { d[k] = new C3(d[k]); }));
-const lamps = [], glows = [], cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }), windowMat = new THREE.MeshBasicMaterial({ color: 0x445 }), bulbMat = new THREE.MeshBasicMaterial({ color: 0xffffff }), glassMat = new THREE.MeshBasicMaterial({ color: 0xffc070 }), bloomMat = [];
+DAY.forEach(d => ['top', 'low', 'sunC', 'sun', 'hs', 'hg', 'rim', 'paint'].forEach(k => { d[k] = new C3(d[k]); }));
+const lamps = [], glows = [], bulbMat = new THREE.MeshBasicMaterial({ color: 0xffffff }), bloomMat = [];
 const sunV = new V3();
 function setDay(v) {
   let i = 0; while (i < DAY.length - 2 && v > DAY[i + 1].at) i++;
@@ -297,9 +297,9 @@ function setDay(v) {
   sunV.set(lerp(a.dir[0], b.dir[0], k), lerp(a.dir[1], b.dir[1], k), lerp(a.dir[2], b.dir[2], k)); sun.position.copy(sunV);
   U.sunD.value.set(sunV.x * 1.6, Math.max(3.5, sunV.y * .5), -34); U.night.value = smooth((v - .7) / .3);
   const L = num('lamp'); lamps.forEach(l => { l.intensity = L * 70; }); glows.forEach(g => { g.material.opacity = L * g.userData.o; g.visible = L > .02; });
-  bulbMat.color.setRGB(lerp(.75, 1.6, L), lerp(.75, 1.35, L), lerp(.7, .8, L)); windowMat.color.setRGB(lerp(.22, 1.3, L), lerp(.32, .95, L), lerp(.42, .4, L));
-  shadeK.value = lerp(1, .35, smooth((v - .35) / .5)); glassMat.color.setRGB(lerp(.62, 1.5, L), lerp(.36, .95, L), lerp(.16, .4, L)); bloomMat.forEach(m => m.color.setScalar(lerp(1, .42, smooth((v - .5) / .5))));
-  cloudMat.color.copy(U.low.value).lerp(new C3(0xffffff), lerp(1, .1, smooth(v)));
+  bulbMat.color.setRGB(lerp(.75, 1.6, L), lerp(.75, 1.35, L), lerp(.7, .8, L));
+  shadeK.value = lerp(1, .35, smooth((v - .35) / .5)); bloomMat.forEach(m => m.color.setScalar(lerp(1, .42, smooth((v - .5) / .5))));
+  mix(townU.tint.value, 'paint'); townU.lit.value = L;
 }
 
 // ---- The park -----------------------------------------------------------------------------

@@ -28,5 +28,10 @@
   licence: {id: OFL-1.1}
   date: 2026-12-25
   ships: true
+- path: backdrop.js
+  origin: ai
+  tool: "Gemini, by the repo owner; the picture is references/backdrop-day.webp"
+  date: 2026-12-25
+  ships: true
 # kids3d.js: the four players are built in code; sizes, colours and poses follow references/*.png, generated with Gemini by the repo owner
 # world.js, feel.js, show.js: run cycle, pressing, tricks, curl and replay follow techniques observed in Tarkam (tarkam.awtian.com), rewritten for this skeleton; wind in shirts and hair follows Bicycle Kicks; none of their art, sound or names

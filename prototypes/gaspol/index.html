@@ -21,6 +21,7 @@
 <script src="vendor/three.js"></script>
 <script src="config.js"></script>
 <script src="world.js"></script>
+<script src="backdrop.js"></script>
 <script src="park.js"></script>
 <script src="raka.js"></script>
 <script src="kids3d.js"></script>
@@ -152,7 +153,7 @@ function kickoff(team, first) {
   const s = state, d = dirOf(team), b = s.ball; wipe(); s.phase = 'kickoff'; s.out = null; s.bubble = null; s.phaseT = first ? 1.5 : 1.1; s.bike = null; s.ts = 1; s.charge = -1; s.buffer = 0;
   const spots = { 0: [[-.48, 0], [-2.4, 3.2]], 1: [[5.4, 1.8], [13, -1.5]] }; if (team) { spots[1] = [[.48, 0], [2.4, 3.2]]; spots[0] = [[-5.4, -1.8], [-13, 1.5]]; }
   s.players.forEach(p => { const [x, z] = p.role ? [dirOf(p.team) * -(FX - .7), 0] : spots[p.team][p.i % 2]; Object.assign(p, { x, z, y: 0, vx: 0, vz: 0, px: x, pz: z, py: 0, anim: 'run', at: 0, stun: 0, noBall: 0, safe: 0, wait: 0, think: .5, poke: 0, ...blank(), face: p.team ? -Math.PI / 2 : Math.PI / 2 }); p.pf = p.face; });
-  const o = s.players[team * 2]; Object.assign(b, { x: 0, y: .27, z: 0, vx: 0, vy: 0, vz: 0, owner: o, last: o, shot: null, passTo: null, lob: null, trap: null, tch: 0, since: 1, hx: d, hz: 0, go: false }); b.px = b.x; b.py = b.y; b.pz = b.z; trail.pts.length = 0; s.sel = 0; s.players.forEach(p => { p.set = false; }); if (!first) { cam.p.set(0, 6.2, 18.4); cam.l.set(0, 1.5, -.6); }
+  const o = s.players[team * 2]; Object.assign(b, { x: 0, y: .27, z: 0, vx: 0, vy: 0, vz: 0, owner: o, last: o, shot: null, passTo: null, lob: null, trap: null, tch: 0, since: 1, hx: d, hz: 0, go: false }); b.px = b.x; b.py = b.y; b.pz = b.z; trail.pts.length = 0; s.sel = 0; s.players.forEach(p => { p.set = false; }); if (!first) { cam.p.set(0, 5.1, 18.4); cam.l.set(0, 1.8, -.6); }
 }
 const mate = p => p.role ? openMate(p) : state.players[p.i ^ 1], foes = p => state.players.filter(q => q.team !== p.team), me = () => state.players[state.sel];
 function near(x, z, list) { let best = null, bd = 1e9; for (const p of list) { const d = len(p.x - x, p.z - z) + (p.stun > 0 ? 4 : 0); if (d < bd) { bd = d; best = p; } } return best; }
@@ -372,7 +373,7 @@ function stepCamera() {
   else if (s.bike && s.phase === 'play') { const p = s.bike.p, d = dirOf(p.team); wantP.set(p.x - d * 2.6, 1.35, p.z + 6.4); wantL.set(p.x + d * .5, 2.05, p.z); fov = 44; k = .14; }
   else if (s.phase === 'goal' && s.phaseT < 1.35) { const sd = Math.sign(s.gx); wantP.set(s.gx - sd * 8.5, 2.6, clamp(s.gz, -3, 3) + 6.5); wantL.set(s.gx, 1.4, s.gz * .6); k = .11; fov = 42; }
   else if (s.phase === 'goal') { const p = s.scorer, u = s.phaseT - 1.35, sd = Math.sign(s.gx) || 1, a = sd * (-.3 + u * .17), far = 7.2 - Math.min(1.1, u * .25); wantP.set(p.x - sd * .75 + Math.sin(a) * far, 1.7 + u * .1, p.z + Math.cos(a) * far); wantL.set(p.x - sd * .75, 1.35, p.z - .4); k = .1; fov = 40; }
-  else { const p = me(), x = clamp((b.x * .72 + p.x * .28) + clamp(b.vx, -14, 14) * .13, -FX + 4, FX - 4), hot = smooth((Math.abs(b.x) - FX + 8) / 6), dz = b.z * .72, wide = clamp(Math.abs(b.x - p.x) - 7, 0, 9) - 1.7 * (s.charge >= 0 ? clamp(s.charge / tune.charge_time, 0, 1) : 0) - (s.punch > 0 ? 3.4 : 0); if (s.punch > 0) k = .13; wantP.set(x * .88, 5.5 - hot * .7 + wide * .3 + b.y * .12, 17.2 - hot * 1.8 + wide * .8 + dz); wantL.set(x, 1.75 + b.y * .2, dz - .8); fov = 41 - hot * 2; }
+  else { const p = me(), x = clamp((b.x * .72 + p.x * .28) + clamp(b.vx, -14, 14) * .13, -FX + 4, FX - 4), hot = smooth((Math.abs(b.x) - FX + 8) / 6), dz = b.z * .72, wide = clamp(Math.abs(b.x - p.x) - 7, 0, 9) - 1.7 * (s.charge >= 0 ? clamp(s.charge / tune.charge_time, 0, 1) : 0) - (s.punch > 0 ? 3.4 : 0); if (s.punch > 0) k = .13; wantP.set(x * .88, 4.5 - hot * .5 + wide * .3 + b.y * .12, 17.2 - hot * 1.8 + wide * .8 + dz); wantL.set(x, 2.05 + b.y * .2, dz - .8); fov = 41 - hot * 2; }
   cam.p.lerp(wantP, k); cam.l.lerp(wantL, k * 1.25); cam.fov += (fov - cam.fov) * .08; s.shake = Math.max(0, s.shake - STEP * 1.7); s.flash = Math.max(0, s.flash - STEP * 3.2); s.lines = Math.max(0, s.lines - STEP * (s.bike && !s.bike.done ? .25 : 1.6));
 }
 
