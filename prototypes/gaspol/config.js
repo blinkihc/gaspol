@@ -26,6 +26,7 @@ window.CONFIG = {
   // shooting
   shot_speed: { value: 17, min: 8, max: 30, step: 0.5 },
   shot_charge: { value: 7, min: 0, max: 15, step: 0.5 },        // extra speed at full charge
+  curl: { value: 11, min: 0, max: 30, step: 0.5 },              // sideways pull on a shot while the stick is held across it
   charge_time: { value: 0.65, min: 0.2, max: 2, step: 0.05 },
   fire_speed: { value: 29, min: 15, max: 45, step: 0.5 },
   // bicycle kick
@@ -61,6 +62,7 @@ window.CONFIG = {
   // celebration
   goal_slow: { value: 0.28, min: 0.1, max: 1, step: 0.02 },
   goal_slow_time: { value: 1.5, min: 0.2, max: 4, step: 0.1 },  // real seconds
-  party_time: { value: 5.2, min: 2, max: 10, step: 0.2 },       // real seconds, slow part included
+  replay: { value: 1, min: 0, max: 1, step: 1 },                // show each goal again
+  party_time: { value: 3.9, min: 2, max: 10, step: 0.2 },       // real seconds, slow part included
   shake: { value: 1, min: 0, max: 2, step: 0.1 },
 };

@@ -24,3 +24,19 @@ Keempat anak dibentuk dengan kode di `prototypes/gaspol/kids3d.js`, dengan ukura
 ## Gerak dan kiper
 
 Gerak badan, sentuhan bola, ancang-ancang tendangan, dan kiper ada di `prototypes/gaspol/feel.js`; angkanya di `config.js`. Jempol kiri dekat = lari biasa, didorong sampai lingkaran luar (atau tahan Shift) = ngebut: lebih cepat, tapi bola lebih jauh dari kaki dan belokan melebar. TONO dan DEWI adalah kiper bot dan tidak bisa dimainkan.
+
+## REA: amati, tiru, modifikasi
+
+Dua game dimainkan dan dibandingkan dengan Gaspol: Tarkam (kode yang disajikan ke browser juga dibaca) dan Bicycle Kicks (hanya diamati, gamenya biner). Tekniknya ditulis ulang untuk kerangka Gaspol; gambar, nama, dan suara mereka tidak dipakai.
+
+| Yang diamati | Dari | Di Gaspol | Bumbu sendiri |
+|---|---|---|---|
+| Kaki yang menapak diam di tanah | Tarkam | `Kid.gait`, `Kid.leg` (world.js) | kuda-kuda duel, kaki menyambar bola |
+| Pose menyambung antar gerakan | Tarkam | `Kid.pose` | |
+| Baju dan rambut tertiup angin | Bicycle Kicks | `blow`, `BLOW` (kids3d.js) | kuncir ikut berayun |
+| Rumput dan garis saat ngebut | Bicycle Kicks | `rush` (show.js) | warna tim |
+| Lawan menekan, mundur, menekan lagi | Tarkam | `pressing`, `hunt` (feel.js) | adu bahu: `shoulders` |
+| Gocek, tipuan tembak, cungkil | Tarkam | `trick`, `fool` (index.html) | kiper ikut tertipu |
+| Tembakan melengkung | Tarkam | `stepBall`, `tune.curl` | |
+| Tayangan ulang gol | Tarkam | show.js | salto diperlambat |
+| Hit-stop, getar, bola gepeng, teriakan teman, penonton | Tarkam | show.js | |

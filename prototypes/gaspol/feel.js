@@ -1,6 +1,6 @@
 'use strict';
 // How the kids and the ball move: bodies with weight, and a ball that rolls between touches of the foot.
-const blank = () => ({ run: false, act: null, af: 0, as: 0, brake: 0, tap: 0, ready: 0 });
+const blank = () => ({ run: false, act: null, af: 0, as: 0, brake: 0, tap: 0, ready: 0, duel: 0, duelSide: 0, reach: 0, ex: 0, ez: 0 });
 
 function topSpeed(p) {
   const s = state, b = s.ball; let v = p.run ? tune.sprint_speed : tune.jog_speed;
@@ -41,7 +41,9 @@ function dribble(o, dt) {
   const b = state.ball, L = len(o.mx, o.mz), v = len(o.vx, o.vz), ox = b.x, oz = b.z, far = dist(o, b);
   const hx = L > .15 ? o.mx / L : Math.sin(o.face), hz = L > .15 ? o.mz / L : Math.cos(o.face); b.tch -= dt; b.y += (.27 - b.y) * (1 - Math.exp(-16 * dt));
   const hold = (x, z, k) => { const q = 1 - Math.exp(-k * dt); b.x += (x - b.x) * q; b.z += (z - b.z) * q; b.vx = (b.x - ox) / dt; b.vz = (b.z - oz) / dt; b.tch = 0; };
-  if (o.anim === 'trick') { const a = o.face + Math.sin(o.at * 24) * .9; hold(o.x + Math.sin(a) * .42, o.z + Math.cos(a) * .42, 26); }
+  if (o.anim === 'trick' && o.how === 'chip') { const k = clamp(o.at / .34, 0, 1); hold(o.x + Math.sin(o.face) * (.3 + .4 * k), o.z + Math.cos(o.face) * (.3 + .4 * k), 30); b.y = .27 + 1.35 * Math.sin(Math.PI * k); }
+  else if (o.anim === 'fake') hold(o.x + Math.sin(o.face) * .5, o.z + Math.cos(o.face) * .5, 22);
+  else if (o.anim === 'trick') { const a = o.face + Math.sin(o.at * 24) * .9; hold(o.x + Math.sin(a) * .42, o.z + Math.cos(a) * .42, 26); }
   else if (o.act) hold(o.x + Math.sin(o.act.aim) * .52 + o.vx * .03, o.z + Math.cos(o.act.aim) * .52 + o.vz * .03, 20);
   else if (v < .5 && L < .15) hold(o.x + Math.sin(o.face) * .48, o.z + Math.cos(o.face) * .48, 9);
   else {
@@ -106,6 +108,33 @@ function hands(p) { // does a glove get to the ball? true when the keeper holds 
   if (k) k.tried.push(p.i);
   if (k && k.kind === 'fire') { knock(p, b.vx, b.vz); return false; } // nobody holds a Gaspol shot
   if (k && k.kind === 'bike' && rng() < .55) { b.vz *= .8; return false; }
-  if (sp < tune.keep_catch && (!k || k.kind === 'shot')) { const flat = p.anim === 'dive', at = p.at; if (k) { word('DITANGKAP!', '#ffffff', 82, .7); s.shake = Math.max(s.shake, .2); } sfx.save(); gain(p); if (flat) { p.anim = 'dive'; p.at = at; p.think = 1.3; p.vz *= .4; } return true; }
-  b.vx *= -.3; b.vz = (Math.sign(p.z + way - b.z + (rng() - .5) * .2) || 1) * -(4 + rng() * 4); b.vy = 3.6; b.shot = null; p.noBall = .5; b.last = p; sfx.save(); word('DITEPIS!', '#ffffff', 82, .7); s.shake = Math.max(s.shake, .3); burst(b.x, b.y, b.z, 1.4, 0xffffff, .2); return false;
+  if (sp < tune.keep_catch && (!k || k.kind === 'shot')) { const flat = p.anim === 'dive', at = p.at; if (k) { thrill(.6); word('DITANGKAP!', '#ffffff', 82, .7); s.shake = Math.max(s.shake, .2); } sfx.save(); gain(p); if (flat) { p.anim = 'dive'; p.at = at; p.think = 1.3; p.vz *= .4; } return true; }
+  b.vx *= -.3; b.vz = (Math.sign(p.z + way - b.z + (rng() - .5) * .2) || 1) * -(4 + rng() * 4); b.vy = 3.6; b.shot = null; p.noBall = .5; b.last = p; sfx.save(); freeze(.05); buzz(40); thrill(.9); word(pick1(['DITEPIS!', 'KIPERNYA NEKAT!']), '#ffffff', 74, .8); s.shake = Math.max(s.shake, .3); burst(b.x, b.y, b.z, 1.4, 0xffffff, .2); return false;
+}
+
+// ---- Shoulder to shoulder ------------------------------------------------------------------------------------
+// Two kids running side by side for the ball lean on each other: an arm goes out, they bump, and the one on the wrong side of the body cannot reach the ball.
+function shoulders(dt) {
+  const s = state, b = s.ball, o = b.owner; for (const p of s.players) { let want = 0, reach = 0;
+    if (!p.role && p.anim === 'run' && p.stun <= 0) {
+      for (const q of foes(p)) { if (q.role || q.anim !== 'run' || (o !== p && o !== q && dist(p, b) > 2)) continue; const d = dist(p, q); if (d > 1.25) continue;
+        const side = (q.x - p.x) * Math.cos(p.face) - (q.z - p.z) * Math.sin(p.face), front = (q.x - p.x) * Math.sin(p.face) + (q.z - p.z) * Math.cos(p.face); want = clamp((1.25 - d) / .4, 0, 1) * clamp(1.2 - Math.abs(front) / d, .25, 1); if (Math.abs(side) > .12) p.duelSide = Math.sign(side); }
+      if (o && o !== p && o.team !== p.team && !o.role && p.poke > .06) reach = clamp(p.poke / .2, 0, 1); // the foot goes for the ball: you can see it coming
+    }
+    p.duel += (want - p.duel) * (want > p.duel ? .25 : .12); p.reach += (reach - p.reach) * .35; }
+  s.bumpT = Math.max(0, (s.bumpT || 0) - dt); if (!o || o.role || s.bumpT > 0) return;
+  for (const q of foes(o)) { if (q.role || q.anim !== 'run' || q.stun > 0 || o.anim !== 'run' || dist(o, q) > .86 || len(o.vx, o.vz) < 2.5 || len(q.vx, q.vz) < 2) continue;
+    const dx = (o.x - q.x) / dist(o, q), dz = (o.z - q.z) / dist(o, q), strong = 1 + (o.run ? -.2 : .25); s.bumpT = .42; o.vx += dx * 1.5 / strong; o.vz += dz * 1.5 / strong; q.vx -= dx * 1.7 * strong; q.vz -= dz * 1.7 * strong; b.vx += dx * .8; b.vz += dz * .8; // walking pace holds its ground better than a sprint
+    noise(.06, .22, 260); s.shake = Math.max(s.shake, .12); emit(solids, 3, { x: (o.x + q.x) / 2, y: .9, z: (o.z + q.z) / 2, c: 0xffffff, v0: 1, v1: 2.4, k: PUFF, s0: .1, s1: .22, grow: 1.4, o: .7 }); break; }
+}
+
+// Rivals hunt in waves: close in, stay on you for a moment, step back to block the way, then come again. They act on where the ball was a blink ago.
+function pressing(dt) {
+  const s = state, b = s.ball, o = b.owner, P = s.hunt ||= { on: 0, off: 0 }; for (const p of s.players) if (p.team && !p.role) { const k = Math.min(1, dt / lerp(.26, .12, ramp01())); p.ex += (b.x - p.ex) * k; p.ez += (b.z - p.ez) * k; }
+  if (!o || o.team || o.role) { P.on = P.off = 0; return; } P.off = Math.max(0, P.off - dt); const q = near(o.x, o.z, foes(o).filter(f => !f.role));
+  if (P.off <= 0 && dist(q, o) < 2 && (P.on += dt) > lerp(1.1, 2.4, ramp01())) { P.on = 0; P.off = lerp(1.15, .5, ramp01()); }
+}
+function hunt(p, own) {
+  const s = state, b = s.ball, o = b.owner, back = s.hunt && s.hunt.off > 0, goal = len(b.x - own, b.z), room = back ? clamp((goal - 5) * .5, .9, 3.2) : .5, lead = clamp(dist(p, b) / 10, .04, .3), ex = p.ex + o.vx * lead, ez = p.ez + o.vz * lead, g = len(own - ex, ez) || 1, d = dist(p, b);
+  goTo(p, ex + (own - ex) / g * room, ez - ez / g * room, .25); if (back) { p.run = false; const k = d < room ? .7 : .85; p.mx *= k; p.mz *= k; } else if (d < 2.3 && (p.x - o.x) * dirOf(p.team) < .4) p.run = false;
 }

@@ -134,6 +134,10 @@ const KICK = [ // the right leg swings: back, knee up, snap, follow through, ste
   [0, [.12, 0, .1, .15, -.45, 1.6, 1.25, .1, -1.2, .1, -.28, .3]], [.05, [.05, 0, .02, .12, 1.25, 1.35, 1.3, .1, -1.2, .15, .1, .3]],
   [.11, [-.04, 0, -.08, .05, 1.2, .1, 1.2, .1, -1.05, .1, .3, .3]], [.22, [-.08, 0, -.1, .05, 1.42, .06, 1.2, .1, -1.0, .1, .32, .3]], [.4, [.1, 0, -.3, .3, .35, .1, .4, .5, -.4, .3, 0, .1]],
 ];
+const FAKE = [ // the same swing, stopped above the ball, then a drop of the shoulder
+  [0, KICK[0][1]], [.09, [.02, 0, .15, .2, -.5, 1.65, 1.25, .1, -1.2, .1, -.28, .3]], [.16, [.06, 0, -.05, .16, .55, .9, 1.0, .1, -.9, .2, .1, .3]], [.34, [.2, 0, -.35, -.2, .2, .5, .5, .5, -.5, .4, .2, .1]],
+];
+const tv = new V3(), len2 = Math.hypot;
 class Kid {
   constructor(look) {
     this.L1 = .33; this.L2 = .31; this.hip = HIP;
@@ -157,11 +161,12 @@ class Kid {
   }
   // t: [lift, lean, twist, roll, headX, headY, legL, shinL, legR, shinR, armLx, armLz, foreL, armRx, armRz, foreR, legLz, legRz]
   set(t, k = 1) {
-    const p = this.p, J = this.J; for (let i = 0; i < 18; i++) p[i] += ((t[i] || 0) - p[i]) * k;
-    this.body.position.y = this.hip + p[0]; this.body.rotation.set(p[1], p[2], p[3]);
-    J.head.rotation.set(p[4], p[5], 0);
+    if (this.snap) { k = 1; this.snap = false; } else if (this.dtk !== undefined) k = 1 - Math.pow(1 - k, this.dtk * 60); // the same speed on every screen
+    const p = this.p, J = this.J; if (J.chest) J.chest.rotation.set(0, -p[2] * (this.mode === 'kick' ? 1.5 : 0), 0); for (let i = 0; i < 18; i++) p[i] += ((t[i] || 0) - p[i]) * k;
+    this.body.position.y = this.hip + p[0]; this.body.position.x = this.body.position.z = 0; this.body.rotation.set(p[1], p[2], p[3], 'XYZ');
+    J.head.rotation.set(p[4], p[5], 0, 'XYZ');
     J.legL.rotation.set(p[6], 0, p[16]); J.shinL.rotation.x = p[7]; J.legR.rotation.set(p[8], 0, p[17]); J.shinR.rotation.x = p[9];
-    J.armL.rotation.set(p[10], 0, p[11]); J.foreL.rotation.x = p[12]; J.armR.rotation.set(p[13], 0, p[14]); J.foreR.rotation.x = p[15];
+    J.armL.rotation.set(p[10], 0, p[11], 'XYZ'); J.foreL.rotation.x = p[12]; J.armR.rotation.set(p[13], 0, p[14], 'XYZ'); J.foreR.rotation.x = p[15];
     if (J.footL) for (const [n, l, q] of [['L', 6, 7], ['R', 8, 9]]) { const v = p[1] + p[l] + p[q]; J['foot' + n].rotation.x = -clamp(v, -.55, .55) * (1 - smooth((Math.abs(v) - .55) / .7)); } // soles stay flat near the grass
   }
   // Legs and arms in the world's own angles (forward is +, knees and elbows bend), with the lowest foot kept on the grass.
@@ -176,22 +181,58 @@ class Kid {
     return this.frame(A.map((v, n) => lerp(v, B[n], f) * (n === 7 || n === 9 ? 1 : r)));
   }
   keys(K, t) { let i = 0; while (i < K.length - 2 && t > K[i + 1][0]) i++; const f = smooth((t - K[i][0]) / (K[i + 1][0] - K[i][0])); return this.frame(K[i][1].map((v, n) => lerp(v, K[i + 1][1][n], f))); }
-  pose(anim, t, speed, dt) {
+  pose(anim, t, speed, dt) { // whatever the move, the body flows into it from where it was
+    const rig = this.rig ||= Object.keys(this.J).filter(n => n !== 'torso' && this.J[n]).map(n => this.J[n]), fresh = anim !== this.mode || t < this.modeT - .05;
+    if (fresh) { this.from = this.drawn ? rig.map(b => b.quaternion.clone()) : null; this.fromY = this.body.position.clone(); this.fade = 0; this.fadeFor = { kick: .05, bike: .07, dive: .07, slide: .08, tumble: .07, wobble: .08, trick: .05, run: .16, cheer: .2, sad: .4 }[anim] || .13; this.mode = anim; }
+    this.modeT = t; this.dtk = dt; this.act(anim, t, speed, dt, fresh); this.fade = Math.min(1, this.fade + dt / this.fadeFor);
+    if (this.from && this.fade < 1) { const k = this.fade * this.fade * (3 - 2 * this.fade); rig.forEach((b, i) => { Q4.copy(this.from[i]).slerp(b.quaternion, k); b.quaternion.copy(Q4); }); this.body.position.lerpVectors(this.fromY, this.body.position, k); }
+    this.drawn = true;
+  }
+  // Running, walking, standing, shielding: every foot that is down stays where it landed while the body travels over it.
+  gait(M, dt) {
+    const J = this.J, s = Math.sin, c = Math.cos, R = Math.PI / 180, S = this.root.scale.x, vf = M.vf / S, vs = M.vs / S, v = len2(vf, vs), T = this.clockT = (this.clockT || 0) + dt, g = 1 - Math.exp(-11 * dt), O = this.o ||= { lean: 0, roll: 0, yaw: 0, ready: 0, duel: 0, wind: 0, look: 0, reach: 0 };
+    const ease = (k, to, f = g) => (O[k] += (to - O[k]) * f), go = smooth((v - .12) / 1.1), jog = clamp(v / 4.3, 0, 1), fast = smooth((v - 4.2) / 1.9), stand = 1 - go;
+    const cyc = .92 + .3 * v; this.st = ((this.st ?? this.ph) + v * dt / cyc) % 1; const d = this.st * Math.PI * 2, f = c(d), f2 = c(d - .45), bob = c(d * 2 - 1.75), n = this.ph, breath = s(T * 2.6 + n), sway = s(T * 1.1 + n);
+    const ready = ease('ready', M.ready || 0), duel = ease('duel', M.duel || 0, 1 - Math.exp(-14 * dt)), wind = ease('wind', M.wind || 0, 1 - Math.exp(-16 * dt)), look = ease('look', clamp(M.look, -1.15, 1.15) * (Math.abs(M.look) > 2.5 ? .25 : 1));
+    const lean = ease('lean', (lerp(lerp(.12, .36, fast), 0, stand) * Math.sign(vf || 1) + clamp(M.af * .0075, -.3, .24)) * (vf < -.5 ? .5 : 1)), roll = ease('roll', clamp(M.as * .0095, -.34, .34) + duel * (M.duelSide || 0) * .3);
+    // trunk: hips swing with the legs, chest against them, head steady
+    const low = stand * (.014 + .13 * ready + .006 * breath * (1 - ready) + .03 * wind) + go * (.035 * jog + .035 * fast + .05 * ready * (1 - fast)) + .05 * duel + .028 * bob * go * jog + (M.brake || 0) * .07, B = this.body; B.position.set(sway * (.012 + .03 * ready) * stand, this.hip - low, -.05 * ready * stand);
+    B.rotation.set(lean * .6 + stand * ready * .3 + .05 * duel, 9 * R * f * go - wind * .55, -roll * .75 + sway * .03 * stand, 'YXZ');
+    J.chest.rotation.set(lean * .5 + .05 * bob * go * jog + stand * (.02 * breath + .06 * ready), -(9 * f + 14 * f2) * R * go * lerp(.7, 1, fast) + wind * 1.05, -roll * .35 - sway * .03 * stand - 2.5 * R * s(d) * go, 'YXZ');
+    J.head.rotation.set(-lean * .85 - .3 * ready * stand + (M.brake || 0) * .1, look * .9 + 13 * f2 * R * go - wind * .5, roll * .6, 'YXZ');
+    // arms: elbows bent, swinging from the shoulder; a duel sticks out the near one
+    const swing = lerp(lerp(.2, .95, jog), 1.15, fast) * go, out = lerp(.16 + .55 * ready, .3 + .08 * fast + (M.own ? .16 : 0), go), bend = lerp(.35 + .7 * ready, 1.45, go);
+    for (const [q, sg] of [['L', 1], ['R', -1]]) { const near = duel * (sg === (M.duelSide || 0) ? 1 : 0), br = M.brake || 0, w = wind;
+      J['arm' + q].rotation.set(lerp(lerp(.12 - .25 * ready * stand - sg * swing * f2 - lean * .4, -.35, near), sg > 0 ? -1.0 : .9, w * .85) - br * .3, 0, sg * lerp(out + .5 * br + .45 * duel, 1.25, Math.max(near * .85, w * .75)), 'ZXY');
+      J['fore' + q].rotation.set(-lerp(bend + sg * .42 * f2 * go, .55, Math.max(near, w)), 0, 0); }
+    // legs: from where the foot must be, back to the knee and the hip
+    const len = this.L1 + this.L2 - this.ank, step = Math.min(.5 + .16 * jog + .16 * fast, cyc * .62), duty = step / cyc, fore = step * lerp(.52, .44, fast), aft = fore - step, lift = lerp(.1, lerp(.2, .34, fast), jog), ux = v > .05 ? vs / v : 0, uz = v > .05 ? vf / v : 0;
+    const reach = ease('reach', M.reach || 0, 1 - Math.exp(-24 * dt)); if (M.reach && reach < .15) this.lead = M.bx > 0 ? 'L' : 'R';
+    for (const [q, sg] of [['L', 1], ['R', -1]]) {
+      const k = (this.st + (sg > 0 ? .5 : 0)) % 1; let r, up = 0, tip = 0;
+      if (k < duty) { const e = k / duty, off = smooth((e - .5) / .5); r = lerp(fore, aft, e); tip = -.24 * (1 - smooth(e / .25)) + .85 * off * off; up = .085 * off * off; }
+      else { const e = (k - duty) / (1 - duty), h = e * e * (3 - 2 * e); r = lerp(aft, fore, h) + .06 * Math.sin(Math.PI * e) * (e - .2); up = lerp(.085, 0, smooth(e / .5)) + lift * Math.pow(Math.sin(Math.PI * Math.pow(e, .72)), 1.3); tip = lerp(.85 + .3 * fast, -.24, smooth((e - .15) / .7)); if (M.tap && e > .55) { r += .07 * M.tap; tip += .25 * M.tap; } }
+      let x = sg * lerp(this.hipX * (1.05 + .9 * ready + .5 * duel), this.hipX * lerp(.8, .5, fast), go) + r * ux * go, y = this.ank + up * go, z = r * uz * go + (sg > 0 ? .04 : -.05) * stand * (1 + ready); tip *= go;
+      const br = M.brake || 0; if (br > .02) { const F = q === (this.st < .5 ? 'L' : 'R'); x = lerp(x, sg * this.hipX * 1.5, br); z = lerp(z, F ? .42 : -.02, br); y = lerp(y, this.ank + (F ? .02 : 0), br); tip = lerp(tip, F ? -.35 : 0, br); }
+      if (q === 'R' && wind > .01) { x = lerp(x, -.14, wind); y = lerp(y, .42, wind); z = lerp(z, -.44, wind); tip = lerp(tip, 1.0, wind); }
+      if (q === this.lead && reach > .02) { x = lerp(x, clamp(M.bx / S, -.5, .5), reach); z = lerp(z, clamp(M.bz / S, .1, .66), reach); y = lerp(y, this.ank + .07, reach); tip = lerp(tip, .1, reach); }
+      this.leg(q, sg, x, y, z, tip);
+    }
+    if (J.tail) { const a = this.air.value; J.tail.rotation.set(clamp(-a.z * 4.6 - a.y * 3 + .1 * bob * go, -.5, 1.35), 0, clamp(a.x * 3, -.7, .7) + .12 * s(d) * go); }
+  }
+  leg(q, sg, x, y, z, tip) { // two bones to a point: which way the thigh goes and how far the knee bends
+    const J = this.J, B = this.body, A = this.L1, C = this.L2 - this.ank, p = tv.set(x, y, z).sub(B.position).applyQuaternion(Q4.copy(B.quaternion).invert()).sub(J['leg' + q].position), far = clamp(p.length(), .2, A + C - .004); p.setLength(far);
+    const kn = Math.acos(clamp((far * far - A * A - C * C) / (2 * A * C), -1, 1)), arm = A + C * Math.cos(kn), rz = Math.asin(clamp(p.x / arm, -.9, .9)), rx = Math.atan2(p.z, p.y) - Math.atan2(-C * Math.sin(kn), -Math.cos(rz) * arm);
+    J['leg' + q].rotation.set(rx, 0, rz); J['shin' + q].rotation.set(kn, 0, 0); J['foot' + q].rotation.set(clamp(tip - (rx + kn + B.rotation.x), -1.1, 1.1), 0, 0);
+  }
+  act(anim, t, speed, dt, fresh) { if (this.air) blow(this, dt); if (fresh) this.snap = true;
     if (this.faces) { this.blink -= dt; if (this.blink < -.12) this.blink = 2 + (this.ph * 7 % 3 + 3) % 3; const m = anim === 'cheer' || anim === 'plane' ? 'happy' : anim === 'kick' || anim === 'bike' || anim === 'slide' || anim === 'tumble' || anim === 'save' || anim === 'dive' ? 'effort' : anim === 'sad' ? 'sad' : this.blink < 0 ? 'blink' : 'calm'; this.faceMat.map = this.faces[m]; }
-    if (this.J.tail && anim !== 'run') { const q = this.J.tail.rotation; q.x += ((anim === 'kick' ? .7 : anim === 'cheer' ? .5 + .5 * Math.sin(t * 10.4) : .15) - q.x) * .2; q.z *= .85; }
+    if (this.J.tail && anim !== 'run') { const q = this.J.tail.rotation, a = this.air.value; q.x += (clamp(-a.z * 4.6 - a.y * 5 + (anim === 'cheer' ? .5 + .5 * Math.sin(t * 10.4) : .15), -.5, 1.4) - q.x) * .2; q.z *= .85; }
     const s = Math.sin, c = Math.cos;
     if (anim === 'run') {
-      const M = this.m || { vf: speed, vs: 0, af: 0, as: 0, brake: 0, tap: 0, ready: 0, look: s(this.ph * .3) * .2 }, back = M.vf < -.4 ? -1 : 1, look = clamp(M.look, -1, 1) * (Math.abs(M.look) > 2.4 ? .3 : .8);
-      this.ph += dt * (3 + speed * 1.75) * back; const a = this.ph, r = clamp(speed / 6.6, 0, 1.12);
-      if (r < 0.08) { const b = s(this.ph * .8) * .02, q = M.ready; this.set([b - .02 - .055 * q, .05 + .2 * q, 0, 0, -.12 * q, look, -.12 - .5 * q, .2 + .6 * q, .1 - .4 * q, .12 + .65 * q, .1 - .3 * q, .22 + .3 * q, -.5, .1 - .3 * q, -.22 - .3 * q, -.5, .07 + .12 * q, -.07 - .12 * q], .2); return; }
-      const f = this.stride(a, r * lerp(.45, 1, clamp(Math.abs(M.vf) / speed, 0, 1)));
-      if (M.brake > .02) { const B = this.frame([-.3, 0, .85, .3, -.1, 1.05, -.6, .7, .5, .9, .25, .4]); for (let i = 0; i < 16; i++) f[i] = lerp(f[i], B[i] || 0, M.brake * .85); } // heel dug in, weight back
-      f[1] += clamp(M.af * .011, -.12, .26) - (back < 0 ? .2 : 0); f[3] = clamp(-M.as * .014, -.42, .42); f[5] = look; // the body leans into starts and turns, the eyes stay on the ball
-      const side = clamp(M.vs / 4, -1, 1); f[16] = .05 * M.ready + s(a) * .45 * side; f[17] = -.05 * M.ready - s(a) * .45 * side; f[0] -= .05 * M.ready;
-      if (M.tap > 0) { const n = f[6] < f[8] ? 6 : 8; f[n] -= .42 * M.tap; f[n + 1] *= 1 - .6 * M.tap; }
-      this.set(f, .55);
-      if (this.J.tail) this.J.tail.rotation.set(lerp(this.J.tail.rotation.x, .75 * r + .22 * r * s(a * 2), .25), 0, s(a) * .2 * r); return;
+      this.gait(this.m || { vf: speed, vs: 0, af: 0, as: 0, brake: 0, tap: 0, ready: 0, look: s(this.ph * .3) * .2 }, dt); return;
     } else if (anim === 'kick') this.set(this.keys(KICK, t), .6);
+    else if (anim === 'fake') this.set(this.keys(FAKE, t), .6);
 else if (anim === 'bike') { // leap, flip backwards, scissor over the head, land on both feet
       const turn = t < .3 ? -2.95 * smooth(t / .3) : -2.95 - 3.333 * smooth((t - .3) / .42), hit = smooth((t - .2) / .1), done = smooth((t - .4) / .3);
       this.set([0, 0, 0, 0, -.35, 0, lerp(-1.5, .25, hit) * (1 - done), lerp(1.4, .7, hit) * (1 - done), lerp(.7, -.35, hit) * (1 - done), lerp(1.3, .02, hit) * (1 - done), -.4, 1.5, -.3, -.4, -1.5, -.3], .6);
@@ -397,8 +438,8 @@ for (let i = 0; i < 6; i++) { // a flat jagged star, always facing you: the comi
 let ringI = 0, burstI = 0;
 function ring(x, y, z, size, color, life = .45, up = true, dirX = 0) { const r = rings[ringI++ % rings.length]; r.m.position.set(x, y, z); r.m.rotation.set(up ? -Math.PI / 2 : 0, up ? 0 : (dirX ? Math.PI / 2 : 0), 0); r.m.material.color.set(color); r.size = size; r.t = 0; r.l = life; r.m.visible = true; }
 function burst(x, y, z, size, color, life = .28) { const b = bursts[burstI++ % bursts.length]; b.m.position.set(x, y, z); b.size = size; b.t = 0; b.l = life; b.spin = fr(0, 6); b.outer.material.color.set(color); b.m.visible = true; }
-const TR = 26, trail = (() => { const g = new THREE.BufferGeometry(), p = new Float32Array(TR * 6), c = new Float32Array(TR * 8), ix = []; for (let i = 0; i < TR - 1; i++) { const a = i * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(ix); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 4)); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); m.frustumCulled = false; m.renderOrder = 4; scene3.add(m); return { g, p, c, m, pts: [] }; })();
-function setTrail(x, y, z, width, color) {
+const TR = 26, newTrail = () => { const g = new THREE.BufferGeometry(), p = new Float32Array(TR * 6), c = new Float32Array(TR * 8), ix = []; for (let i = 0; i < TR - 1; i++) { const a = i * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(ix); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 4)); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); m.frustumCulled = false; m.renderOrder = 4; scene3.add(m); return { g, p, c, m, pts: [] }; }, trail = newTrail();
+function setTrail(x, y, z, width, color, T = trail) { const trail = T;
   const P = trail.pts; P.unshift({ x, y, z, w: width }); if (P.length > TR) P.length = TR; tmpC.set(color);
   const a = new V3(), side = new V3(), view = new V3();
   for (let i = 0; i < TR; i++) { const q = P[Math.min(i, P.length - 1)], n = P[Math.min(i + 1, P.length - 1)], f = 1 - i / TR; a.set(q.x - n.x, q.y - n.y, q.z - n.z); view.set(camera.position.x - q.x, camera.position.y - q.y, camera.position.z - q.z); side.crossVectors(a, view); if (side.lengthSq() < 1e-6) side.set(0, 1, 0); side.normalize().multiplyScalar(q.w * f);

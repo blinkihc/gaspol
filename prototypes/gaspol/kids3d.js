@@ -19,14 +19,14 @@ const SHEETS = {
 // The two keepers: same clay, their own height, hair, kit and gloves.
 SHEETS.TONO = { ...SHEETS.RAKA, base: 'RAKA', tall: 1.9, hair: '#9a5b2e', skin: '#f0ad7c', skinD: '#cb8056', shirt: '#ffc928', shirtD: '#d99f12', trim: '#4a2f63', shorts: '#33313f', stripe: '#5b586b', sock: '#ffc928', sockD: '#d99f12', shoe: '#3a3644', sole: '#ece5dc', mark: '#ffc928', toe: '#3a3644', glove: '#f7f3ea' };
 SHEETS.DEWI = { ...SHEETS.SARI, base: 'SARI', tall: 1.78, hair: '#a8432c', skin: '#d98a58', skinD: '#ad6238', shirt: '#9a6bf0', shirtD: '#7446c4', trim: '#f4eeec', shorts: '#2b2947', stripe: '#565089', sock: '#9a6bf0', sockD: '#7446c4', shoe: '#f4eeec', sole: '#c9b9a6', mark: '#9a6bf0', toe: '#f4eeec', glove: '#ffd84a' };
-const BONE = { body: 0, head: 1, armL: 2, foreL: 3, armR: 4, foreR: 5, legL: 6, shinL: 7, legR: 8, shinR: 9, footL: 10, footR: 11, tail: 12 };
+const BONE = { body: 0, head: 1, armL: 2, foreL: 3, armR: 4, foreR: 5, legL: 6, shinL: 7, legR: 8, shinR: 9, footL: 10, footR: 11, tail: 12, chest: 13 };
 const ss = (a, b, x) => smooth((x - a) / (b - a));
 // A value read off a list of [at, value] pairs, eased between them.
 function along(list, x) { let i = 0; while (i < list.length - 2 && x > list[i + 1][0]) i++; const [a, b] = [list[i], list[i + 1]], at = n => list[clamp(n, 0, list.length - 1)][1], k = clamp((x - a[0]) / (b[0] - a[0]), 0, 1), m1 = (b[1] - at(i - 1)) / 2, m2 = (at(i + 2) - a[1]) / 2, k2 = k * k, k3 = k2 * k; return a[1] * (2 * k3 - 3 * k2 + 1) + m1 * (k3 - 2 * k2 + k) + b[1] * (-2 * k3 + 3 * k2) + m2 * (k3 - k2); }
 const spow = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e);
 
 class Clay { // one mesh being built from closed, coloured skins stretched over grids of points
-  constructor() { this.pos = []; this.nor = []; this.col = []; this.uv = []; this.bi = []; this.bw = []; this.idx = []; this.lined = []; }
+  constructor() { this.pos = []; this.nor = []; this.col = []; this.uv = []; this.bi = []; this.bw = []; this.idx = []; this.lined = []; this.flap = []; }
   // grid[row][column] = [x, y, z]; columns wrap round. opt: color (or function(row, col)), bone (or function(p) -> [[bone, weight]]), uv, soft (centre to round the shading), flip
   skin(grid, opt) {
     const R = grid.length, C = grid[0].length, base = this.pos.length / 3, key = p => `${Math.round(p[0] * 50)},${Math.round(p[1] * 50)},${Math.round(p[2] * 50)}`, sum = new Map(), wrap = opt.open ? C - 1 : C;
@@ -41,7 +41,7 @@ class Clay { // one mesh being built from closed, coloured skins stretched over 
     grid.forEach((row, i) => row.forEach((p, j) => {
       let n = (sum.get(key(p)) || [0, 1, 0]).map(v => v * sg), l = Math.hypot(...n) || 1; n = n.map(v => v / l);
       if (opt.soft) { const q = [p[0] - opt.soft[0], p[1] - opt.soft[1], p[2] - opt.soft[2]], m = Math.hypot(...q) || 1, w = opt.soft[3]; n = n.map((v, a) => v * (1 - w) + q[a] / m * w); l = Math.hypot(...n) || 1; n = n.map(v => v / l); }
-      this.pos.push(...p); this.nor.push(...n); c.set(typeof opt.color === 'function' ? opt.color(i, j, p) : opt.color); this.col.push(c.r, c.g, c.b); this.uv.push(...(opt.uv ? opt.uv(i, j, p) : [.998, .002]));
+      this.pos.push(...p); this.nor.push(...n); c.set(typeof opt.color === 'function' ? opt.color(i, j, p) : opt.color); this.col.push(c.r, c.g, c.b); this.flap.push(typeof opt.flap === 'function' ? opt.flap(p) : opt.flap || 0); this.uv.push(...(opt.uv ? opt.uv(i, j, p) : [.998, .002]));
       const b = typeof opt.bone === 'function' ? opt.bone(p) : [[opt.bone, 1]]; for (let a = 0; a < 4; a++) { this.bi.push(b[a] ? b[a][0] : 0); this.bw.push(b[a] ? b[a][1] : 0); }
     }));
     for (const [a, b, d] of tris) { const v = q => base + q[0] * C + q[1], t = sg > 0 ? [v(a), v(b), v(d)] : [v(a), v(d), v(b)]; this.idx.push(...t); if (!opt.plain) this.lined.push(...t); }
@@ -62,7 +62,7 @@ class Clay { // one mesh being built from closed, coloured skins stretched over 
   ball(x, y, z, a, b, c, opt, seg = 14) { const g = []; for (let i = 0; i <= 9; i++) { const v = i / 9 * Math.PI; g.push(Array.from({ length: seg }, (_, j) => { const t = j / seg * Math.PI * 2; return [x + a * Math.sin(v) * Math.sin(t), y + b * Math.cos(v), z + c * Math.sin(v) * Math.cos(t)]; })); } this.skin(g, opt); }
   geometry(U) {
     const g = new THREE.BufferGeometry(), F = THREE.Float32BufferAttribute; g.setAttribute('position', new F(this.pos.map(v => v * U), 3)); g.setAttribute('normal', new F(this.nor, 3)); g.setAttribute('color', new F(this.col, 3)); g.setAttribute('uv', new F(this.uv, 2));
-    g.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(this.bi, 4)); g.setAttribute('skinWeight', new F(this.bw, 4)); g.setIndex(this.idx); const o = new THREE.BufferGeometry(); for (const n of ['position', 'normal', 'skinIndex', 'skinWeight']) o.setAttribute(n, g.attributes[n]); o.setIndex(this.lined); return [g, o];
+    g.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(this.bi, 4)); g.setAttribute('skinWeight', new F(this.bw, 4)); g.setAttribute('flap', new F(this.flap, 1)); g.setIndex(this.idx); const o = new THREE.BufferGeometry(); for (const n of ['position', 'normal', 'skinIndex', 'skinWeight', 'flap']) o.setAttribute(n, g.attributes[n]); o.setIndex(this.lined); return [g, o];
   }
 }
 
@@ -144,7 +144,7 @@ const HAIR = {
     k.skin(g, { color: D.hair, bone: BONE.head });
   },
   tuft(k, D, path, w, t = w * .55, bone = BONE.head) {
-    const e = path[path.length - 1], m = path[1], c = [0, D.chin + 85, -4], out = [m[0] - c[0], m[1] - c[1], m[2] - c[2]]; k.lock(path, [[0, w * .55], [.3, w], [.62, w * .8], [.88, w * .3], [1, 0]], [[0, t * .8], [.35, t], [.7, t * .7], [1, 0]], out, { color: D.hair, bone }, 12, 9);
+    const e = path[path.length - 1], m = path[1], c = [0, D.chin + 85, -4], out = [m[0] - c[0], m[1] - c[1], m[2] - c[2]]; k.lock(path, [[0, w * .55], [.3, w], [.62, w * .8], [.88, w * .3], [1, 0]], [[0, t * .8], [.35, t], [.7, t * .7], [1, 0]], out, { color: D.hair, bone, flap: p => .85 * ss(78, 122, Math.hypot(p[0] - c[0], (p[1] - c[1]) * .9, p[2] - c[2])) + (p[1] < D.chin + 50 ? .25 : 0) }, 12, 9);
   },
   RAKA(k, D) {
     this.cap(k, D, [[0, 800], [.7, 795], [1.0, 768], [1.25, 730], [1.45, 740], [1.75, 745], [2.1, 705], [3.2, 690]], 9);
@@ -162,9 +162,9 @@ const HAIR = {
     this.cap(k, D, [[0, 622], [.5, 618], [.9, 590], [1.2, 556], [1.4, 562], [1.7, 566], [2.1, 530], [3.2, 512]], 11, 1.6);
     const T = (w, t, ...p) => this.tuft(k, D, p, w, t);
     T(33, 8, [32, 650, 26], [-12, 643, 60], [-47, 612, 60], [-62, 558, 38]); T(24, 7, [34, 648, 32], [14, 634, 65], [-8, 608, 74], [-26, 582, 72]); T(20, 7, [30, 650, 26], [54, 632, 46], [64, 598, 44], [60, 546, 32]); for (const s of [-1, 1]) T(13, 8, [s * 46, 632, 30], [s * 66, 600, 30], [s * 65, 566, 26], [s * 58, 532, 24]);
-    const w = [[0, 17], [.16, 27], [.45, 38], [.7, 33], [.88, 17], [1, 0]], t = [[0, 16], [.16, 22], [.45, 26], [.7, 23], [.88, 12], [1, 0]], tail = p => { const q = ss(6, 34, Math.hypot(p[1] - 652, p[2] + 46)); return [[BONE.tail, q], [BONE.head, 1 - q]]; };
-    k.lock([[0, 644, -38], [0, 678, -60], [0, 672, -108], [0, 616, -130], [0, 550, -120], [0, 508, -108], [0, 484, -124]], w, t, [0, .8, -.6], { color: D.hair, bone: tail }, 22, 14);
-    for (const s of [-1, 1]) k.lock([[s * 6, 654, -46], [s * 17, 680, -72], [s * 25, 660, -116], [s * 27, 600, -132], [s * 20, 548, -122], [s * 14, 520, -122]], [[0, 5], [.3, 13], [.7, 12], [1, 0]], [[0, 5], [.3, 13], [.7, 11], [1, 0]], [s, .3, -.5], { color: D.hair, bone: tail }, 16, 8);
+    const w = [[0, 17], [.16, 27], [.45, 38], [.7, 33], [.88, 17], [1, 0]], t = [[0, 16], [.16, 22], [.45, 26], [.7, 23], [.88, 12], [1, 0]], loose = p => ss(640, 490, p[1]) * .8, tail = p => { const q = ss(6, 34, Math.hypot(p[1] - 652, p[2] + 46)); return [[BONE.tail, q], [BONE.head, 1 - q]]; };
+    k.lock([[0, 644, -38], [0, 678, -60], [0, 672, -108], [0, 616, -130], [0, 550, -120], [0, 508, -108], [0, 484, -124]], w, t, [0, .8, -.6], { color: D.hair, bone: tail, flap: loose }, 22, 14);
+    for (const s of [-1, 1]) k.lock([[s * 6, 654, -46], [s * 17, 680, -72], [s * 25, 660, -116], [s * 27, 600, -132], [s * 20, 548, -122], [s * 14, 520, -122]], [[0, 5], [.3, 13], [.7, 12], [1, 0]], [[0, 5], [.3, 13], [.7, 11], [1, 0]], [s, .3, -.5], { color: D.hair, bone: tail, flap: loose }, 16, 8);
     const g = []; for (let i = 0; i <= 8; i++) { const q = i / 8 * Math.PI * 2; g.push(Array.from({ length: 18 }, (_, j) => { const a = j / 18 * Math.PI * 2, r = 17 + 5.5 * Math.cos(q), u = 7 * Math.sin(q), y = r * Math.cos(a); return [r * Math.sin(a), 656 + y * .72 + u * .7, -48 + y * .7 - u * .72]; })); } k.skin(g, { color: D.trim, bone: BONE.head });
   },
   BIMA(k, D) {
@@ -178,7 +178,7 @@ const HAIR = {
     const prof = [[0, .02], [.08, .4], [.2, .66], [.4, .84], [.62, .95], [.82, 1], [.94, .95], [1, .84]], N = 120, fs = Array.from({ length: N }, (_, j) => j / N * Math.PI * 2 - Math.PI), g = [];
     const low = f => { const a = Math.abs(f); return a < .93 ? 663 + (Math.abs(Math.cos(f * 5)) > .985 ? 9 : 0) : a < 1.08 ? 664 - (a - .93) / .15 * 78 : 580 - 13 * ss(1.08, 1.7, a) + 3 * Math.cos(f * 14); };
     const shell = (f, t, inn) => { const y = lerp(753, low(f), t), v = (753 - y) / 186, r = along(prof, clamp(v, 0, 1)), a = Math.abs(f), fl = 1 - .035 * Math.pow(Math.abs(Math.cos(f * 7)), 10) * ss(.1, .4, t), wx = 101 * r * fl - inn, front = lerp(94, 78, ss(.2, .8, v)) * Math.min(1, r * 1.22) * fl - inn, back = 103 * r * fl - inn, cc = Math.cos(f); return [wx * spow(Math.sin(f), .95), y + 3 * ss(.0, .2, t) * Math.cos(f * 2) * (1 - t) - (a < .05 ? 2 * (1 - t) : 0), (cc > 0 ? front : back) * spow(cc, .95)]; };
-    for (let i = 0; i <= 18; i++) g.push(fs.map(f => shell(f, i / 18, 0))); g.push(fs.map(f => { const p = shell(f, 1, 9); p[1] += 1; return p; })); for (const t of [.8, .5]) g.push(fs.map(f => shell(f, t, 17))); k.skin(g, { color: (i, j) => i > 18 ? '#211a1d' : i > 3 && Math.abs(Math.cos(fs[j] * (Math.abs(fs[j]) < .95 ? 5 : 7) + (Math.abs(fs[j]) < .95 ? 0 : 1.2))) > .985 ? '#1b1416' : D.hair, bone: BONE.head });
+    for (let i = 0; i <= 18; i++) g.push(fs.map(f => shell(f, i / 18, 0))); g.push(fs.map(f => { const p = shell(f, 1, 9); p[1] += 1; return p; })); for (const t of [.8, .5]) g.push(fs.map(f => shell(f, t, 17))); k.skin(g, { color: (i, j) => i > 18 ? '#211a1d' : i > 3 && Math.abs(Math.cos(fs[j] * (Math.abs(fs[j]) < .95 ? 5 : 7) + (Math.abs(fs[j]) < .95 ? 0 : 1.2))) > .985 ? '#1b1416' : D.hair, bone: BONE.head, flap: p => .9 * ss(690, 580, p[1]) });
     for (const s of [-1, 1]) this.tuft(k, D, [[s * 44, 700, 46], [s * 64, 664, 38], [s * 64, 620, 28], [s * 55, 574, 30]], 11, 7);
   },
 };
@@ -187,18 +187,18 @@ const HAIR = {
 function sculptBody(D, name) {
   const k = new Clay(), dark = c => '#' + new C3(c).multiplyScalar(.5).getHexString(), B = BONE;
   // neck and ears
-  k.stack([[D.collar - 26, 1.25], [D.collar - 8, 1.08], [D.collar + 6, 1], [D.chin + 26, 1], [D.chin + 44, .9]].map(([y, r]) => ({ y, a: D.neck * r, b: D.neck * r, z: -4 })), { color: (i, j, p) => p[1] > D.collar + 8 ? D.skinD : D.skin, bone: p => { const w = ss(D.collar - 4, D.chin + 20, p[1]); return [[B.head, w], [B.body, 1 - w]]; } });
+  k.stack([[D.collar - 26, 1.25], [D.collar - 8, 1.08], [D.collar + 6, 1], [D.chin + 26, 1], [D.chin + 44, .9]].map(([y, r]) => ({ y, a: D.neck * r, b: D.neck * r, z: -4 })), { color: (i, j, p) => p[1] > D.collar + 8 ? D.skinD : D.skin, bone: p => { const w = ss(D.collar - 4, D.chin + 20, p[1]); return [[B.head, w], [B.chest, 1 - w]]; } });
   for (const s of [-1, 1]) { const [ez, ey, er] = D.ear, x = headAt(D, Math.PI / 2, ey)[0]; k.lock([[s * (x - 6), ey - er * .95, ez + 5], [s * (x + 6), ey - er * .5, ez + 1], [s * (x + 13), ey + er * .35, ez - 3], [s * (x + 9), ey + er * .95, ez - 4], [s * (x - 5), ey + er * .8, ez + 2]], [[0, 5], [.3, 10], [.65, 12.5], [1, 5]], [[0, 5], [.4, 7], [1, 4]], [s, 0, .25], { color: D.skin, bone: B.head }, 12, 12); k.ball(s * (x + 10.5), ey + er * .05, ez + 4, 4.6, er * .52, 6, { color: D.skinD, bone: B.head, plain: 1 }, 10); }
   // shirt
-  const h = D.hem, c = D.collar, rows = [[c + 5, .44, .5], [c - 1, .5, .56], [c - 8, .68, .7], [c - 17, .87, .86], [c - 32, .99, .97], [c - 58, 1, 1]].map(([y, a, b]) => ({ y, a: D.chest * a, b: D.deep * b })).concat([[.42, D.waist, 1], [.2, lerp(D.waist, D.hemW, .5), 1.03], [.06, D.hemW, 1.08], [0, D.hemW, 1.08]].map(([t, a, b]) => ({ y: h + t * (c - h), a, b: D.deep * b }))).concat([{ y: h + 3, a: D.hemW * .9, b: D.deep * .96, c: dark(D.shirtD) }, { y: h + 22, a: D.hemW * .8, b: D.deep * .85, c: dark(D.shirtD) }]);
+  const h = D.hem, c = D.collar, rows = [[c + 5, .44, .5], [c - 1, .5, .56], [c - 8, .68, .7], [c - 17, .87, .86], [c - 32, .99, .97], [c - 58, 1, 1]].map(([y, a, b]) => ({ y, a: D.chest * a, b: D.deep * b })).concat([[.5, D.waist, 1], [.4, D.waist, 1], [.3, lerp(D.waist, D.hemW, .25), 1.015], [.2, lerp(D.waist, D.hemW, .5), 1.03], [.12, lerp(D.waist, D.hemW, .78), 1.05], [.06, D.hemW, 1.08], [0, D.hemW, 1.08]].map(([t, a, b]) => ({ y: h + t * (c - h), a, b: D.deep * b }))).concat([{ y: h + 3, a: D.hemW * .9, b: D.deep * .96, c: dark(D.shirtD) }, { y: h + 22, a: D.hemW * .8, b: D.deep * .85, c: dark(D.shirtD) }]);
   const last = rows.length - 2, H = c + 6 - h + 6;
-  k.stack(rows.map((r, i) => ({ ...r, e: .86, z: lerp(-3, D.cz, ss(c, c - 50, r.y)) })), { color: (i) => i >= last ? rows[i].c : '#ffffff', bone: B.body, uv: (i, j, p) => { if (i >= last) return [.998, .002]; const back = j > 9 && j < 27 ? 1 : 0, u = .5 + (back ? -1 : 1) * p[0] / (2 * D.hemW * 1.08) * (500 / 512); return [(back + clamp(u, .01, .985)) / 2, clamp((p[1] - (h - 6)) / H, .04, .99)]; } }, 36);
+  k.stack(rows.map((r, i) => ({ ...r, e: .86, z: lerp(-3, D.cz, ss(c, c - 50, r.y)) })), { color: (i) => i >= last ? rows[i].c : '#ffffff', flap: p => Math.pow(1 - ss(h - 10, h + .62 * (c - h), p[1]), 1.15), bone: p => { const w = ss(h + .12 * (c - h), h + .55 * (c - h), p[1]); return [[B.chest, w], [B.body, 1 - w]]; }, uv: (i, j, p) => { if (i >= last) return [.998, .002]; const back = j > 9 && j < 27 ? 1 : 0, u = .5 + (back ? -1 : 1) * p[0] / (2 * D.hemW * 1.08) * (500 / 512); return [(back + clamp(u, .01, .985)) / 2, clamp((p[1] - (h - 6)) / H, .04, .99)]; } }, 36);
   // shorts, legs, socks, shoes
-  const sh = D.shortHem, wst = h + 24, cr = lerp(sh, wst, .42), out = D.hemW + 14 * (D.hemW / 77); k.stack([[wst, .9, .92], [h, .95, .97], [D.hip, 1.03, 1.02], [cr + 6, 1.02, .98], [cr - 8, .7, .7], [cr - 12, .05, .05]].map(([y, a, b]) => ({ y, a: D.hemW * a, b: D.deep * b, z: D.cz * .7, e: .9 })), { color: D.shorts, bone: B.body }, 28);
+  const sh = D.shortHem, wst = h + 24, cr = lerp(sh, wst, .42), out = D.hemW + 14 * (D.hemW / 77); k.stack([[wst + 1, .04, .04], [wst, .9, .92], [h, .95, .97], [D.hip, 1.03, 1.02], [cr + 6, 1.02, .98], [cr - 8, .7, .7], [cr - 12, .05, .05]].map(([y, a, b]) => ({ y, a: D.hemW * a, b: D.deep * b, z: D.cz * .7, e: .9 })), { color: (i) => i ? D.shorts : dark(D.shirtD), bone: B.body }, 28);
   for (const [n, s] of [['L', 1], ['R', -1]]) {
     const LG = B['leg' + n], SH = B['shin' + n], FT = B['foot' + n], hipW = p => { const w = 1 - ss(D.hip - 34, D.hip + 12, p[1]); return [[LG, w], [B.body, 1 - w]]; }, kneeW = p => { const w = 1 - ss(D.knee - 20, D.knee + 20, p[1]); return [[SH, w], [LG, 1 - w]]; };
     const c0 = out / 2 + .5, st = (y, f, col) => ({ y, x: s * lerp(c0 * .86, c0, ss(D.hip, sh, y)), z: D.cz * .55, a: out / 2 * f, b: D.deep * .93 * f, e: .88, c: col });
-    k.stack([st(D.hip + 16, .7), st(D.hip - 4, .9), st(D.hip - 40, .95), st(sh + 8, 1), st(sh, 1.01), { ...st(sh + 2, .86), c: dark(D.shorts) }, { ...st(sh + 24, .74), c: dark(D.shorts) }], { bone: hipW, color: (i, j) => i > 4 ? dark(D.shorts) : (s > 0 ? j === 6 || j === 7 : j === 17 || j === 18) && name !== 'BIMA' ? D.stripe : D.shorts }, 24);
+    k.stack([st(D.hip + 16, .7), st(D.hip - 4, .9), st(D.hip - 40, .95), st(sh + 8, 1), st(sh, 1.01), { ...st(sh + 2, .86), c: dark(D.shorts) }, { ...st(sh + 24, .74), c: dark(D.shorts) }], { bone: hipW, flap: p => -.5 * ss(sh + 46, sh, p[1]), color: (i, j) => i > 4 ? dark(D.shorts) : (s > 0 ? j === 6 || j === 7 : j === 17 || j === 18) && name !== 'BIMA' ? D.stripe : D.shorts }, 24);
     const [tx, tr] = D.thigh, [cx, crd] = D.calf, [ax, ar] = D.shank, s0 = D.sock0, X = y => s * along([[D.ankle, ax], [lerp(D.ankle, s0, .6), cx], [D.knee, (tx + cx) / 2], [sh + 30, tx]], y);
     k.stack([[sh + 34, tr * .95, 0], [sh + 4, tr * 1.08, 0], [D.knee + 24, tr * 1.03, 2], [D.knee + 4, tr * 1.05, 5], [D.knee - 14, tr * .96, 3], [s0 - 2, crd * .92, 0], [s0 - 16, crd * .9, 0]].map(([y, r, z]) => ({ y, x: X(y), z, a: r, b: r * 1.06 })), { color: D.skin, bone: kneeW }, 20);
     const cf = Math.max(17, (s0 - D.ankle) * .15); k.stack([[s0 - 4, .84, D.sockD], [s0 + 1, .97], [s0 - 1, 1.09], [s0 - cf, 1.09], [s0 - cf - 2, 1.0, D.sockD], [s0 - cf - 5, 1.0]].map(([y, f, col]) => ({ y, x: X(y), a: crd * f, b: crd * f * 1.06, z: 0, c: col })).concat([[.62, crd * .97, -3], [.4, lerp(crd, ar, .55), -3], [.2, ar * 1.06, -1], [0, ar * .92, 2], [-.3, ar * .6, 4]].map(([t, r, z]) => ({ y: lerp(D.ankle, s0, t), x: X(Math.max(D.ankle, lerp(D.ankle, s0, t))), a: r, b: r * 1.1, z }))), { color: D.sock, bone: p => { const w = 1 - ss(D.ankle - 8, D.ankle + 14, p[1]), q = 1 - ss(D.knee - 20, D.knee + 20, p[1]); return [[FT, w], [SH, (1 - w) * q], [LG, (1 - w) * (1 - q)]]; } }, 20);
@@ -220,15 +220,32 @@ function sculptBody(D, name) {
 }
 
 const kidRamp = new THREE.DataTexture(new Uint8Array([140, 140, 214, 255, 255, 255]), 6, 1, THREE.RedFormat); kidRamp.minFilter = kidRamp.magFilter = THREE.NearestFilter; kidRamp.needsUpdate = true;
+// ---- Wind: the loose parts of shirt and hair lag behind the kid, stream back in a run and swing past on a stop --------
+function wear(kid) { kid.air = { value: new V3() }; kid.airT = { value: 0 }; kid.airV = new V3(); kid.seen = null; }
+const BLOW = `
+  float gust = length(uAir); vec3 lee = gust > .001 ? uAir / gust : vec3(0.0); float open = max(flap, 0.0);
+  float side = clamp(.42 + .75 * dot(normalize(normal + vec3(0.0, .0001, 0.0)), lee), .06, 1.0); // pressed flat on the windy side, free on the other
+  float wave = sin(uT * 21.0 - position.y * 26.0 + position.x * 13.0) * .6 + sin(uT * 33.0 + position.x * 31.0 - position.z * 17.0) * .4;
+  transformed += uAir * open * side + vec3(position.x * .5, .9, 0.0) * gust * open * side * .38;
+  transformed += (normalize(normal) * .15 + vec3(0.0, .2, 0.0) * side) * wave * abs(flap) * min(gust, .3) * mix(1.0, side, step(0.0, flap));`;
+function blown(s, kid) { s.uniforms.uAir = kid.air; s.uniforms.uT = kid.airT; s.vertexShader = 'attribute float flap; uniform vec3 uAir; uniform float uT;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>' + BLOW); }
+function blownInk(kid, width) { const m = ink(width); m.onBeforeCompile = s => { s.uniforms.uAir = kid.air; s.uniforms.uT = kid.airT; s.vertexShader = 'attribute float flap; uniform vec3 uAir; uniform float uT;\n' + s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position + normalize(normal) * ${width.toFixed(4)};` + BLOW); }; m.customProgramCacheKey = () => 'inkblown' + width; return m; }
+function blow(kid, dt) { // dt in game time, so slow motion slows the cloth too
+  const r = kid.root, p = r.position; if (dt <= 0) return; if (!kid.seen) kid.seen = p.clone();
+  const w = new V3().subVectors(kid.seen, p).divideScalar(dt); kid.seen.copy(p); if (w.length() > 30) w.set(0, 0, 0);
+  const a = -r.rotation.y, c = Math.cos(a), s = Math.sin(a), want = new V3(w.x * c + w.z * s, w.y * .8, -w.x * s + w.z * c).multiplyScalar(.034); if (want.length() > .26) want.setLength(.26);
+  for (let left = Math.min(dt, .05); left > 0; left -= .01) { const h = Math.min(left, .01); for (const k of ['x', 'y', 'z']) { kid.airV[k] += ((want[k] - kid.air.value[k]) * 150 - kid.airV[k] * 13) * h; kid.air.value[k] += kid.airV[k] * h; } }
+  kid.airT.value += dt * (.5 + clamp(want.length() * 3, 0, .8));
+}
 function buildKid(kid, name) {
   const D = SHEETS[name], U = D.tall / D.px, J = kid.J = {}, bones = [], at = {}, mk = (n, parent, x, y, z) => { const b = new THREE.Bone(), p = at[parent] || [0, 0, 0]; b.position.set((x - p[0]) * U, (y - p[1]) * U, (z - p[2]) * U); (parent ? J[parent] : kid.root).add(b); J[n] = b; at[n] = [x, y, z]; bones[BONE[n]] = b; };
-  mk('body', '', 0, D.hip, 0); mk('head', 'body', 0, D.collar + 8, -2);
-  for (const [n, s] of [['L', 1], ['R', -1]]) { mk('arm' + n, 'body', s * (D.shoulder + D.sleeve[0] * .2), D.arm, D.cz * .3); mk('fore' + n, 'arm' + n, s * (D.shoulder + D.sleeve[0] * .42), D.arm - D.elbow, D.cz * .3); mk('leg' + n, 'body', s * D.thigh[0], D.hip, 0); mk('shin' + n, 'leg' + n, s * (D.thigh[0] + D.calf[0]) / 2, D.knee, 0); mk('foot' + n, 'shin' + n, s * D.shank[0], D.ankle, 0); }
+  mk('body', '', 0, D.hip, 0); mk('chest', 'body', 0, lerp(D.hem, D.collar, .3), 0); mk('head', 'chest', 0, D.collar + 8, -2);
+  for (const [n, s] of [['L', 1], ['R', -1]]) { mk('arm' + n, 'chest', s * (D.shoulder + D.sleeve[0] * .2), D.arm, D.cz * .3); mk('fore' + n, 'arm' + n, s * (D.shoulder + D.sleeve[0] * .42), D.arm - D.elbow, D.cz * .3); mk('leg' + n, 'body', s * D.thigh[0], D.hip, 0); mk('shin' + n, 'leg' + n, s * (D.thigh[0] + D.calf[0]) / 2, D.knee, 0); mk('foot' + n, 'shin' + n, s * D.shank[0], D.ankle, 0); }
   mk('tail', 'head', 0, 652, -46); if ((D.base || name) !== 'SARI') J.tail = null;
-  kid.body = J.torso = J.body; kid.hip = D.hip * U; kid.L1 = (D.hip - D.knee) * U; kid.L2 = D.knee * U;
-  const own = m => { m.onBeforeCompile = s => { s.uniforms.rimC = rimU; s.uniforms.rimK = rimK; s.fragmentShader = 'uniform vec3 rimC; uniform float rimK;\n' + s.fragmentShader.replace('#include <opaque_fragment>',
+  kid.body = J.torso = J.body; kid.hip = D.hip * U; kid.L1 = (D.hip - D.knee) * U; kid.L2 = D.knee * U; kid.ank = D.ankle * U; kid.hipX = D.thigh[0] * U; kid.shoulderY = D.collar * U; wear(kid);
+  const own = m => { m.customProgramCacheKey = () => 'kid'; m.onBeforeCompile = s => { blown(s, kid); s.uniforms.rimC = rimU; s.uniforms.rimK = rimK; s.fragmentShader = 'uniform vec3 rimC; uniform float rimK;\n' + s.fragmentShader.replace('#include <opaque_fragment>',
     'float fv = dot(normalize(vViewPosition), normalize(normal)); outgoingLight += (diffuseColor.rgb * 0.9 + vec3(0.42, 0.15, 0.05)) * rimC * rimK * smoothstep(0.66, 0.74, 1.0 - fv) * smoothstep(0.0, 0.06, fv) * clamp(normal.y * 0.8 + 0.35, 0.0, 1.0);\n#include <opaque_fragment>'); }; return m; }; kid.faces = {}; for (const m of ['calm', 'blink', 'happy', 'effort', 'sad']) kid.faces[m] = drawFace(D, m);
   const face = kid.faceMat = own(new THREE.MeshToonMaterial({ gradientMap: kidRamp, map: kid.faces.calm })), cloth = own(new THREE.MeshToonMaterial({ gradientMap: kidRamp, map: drawShirt(D), vertexColors: true })), sk = new THREE.Skeleton(bones), all = [];
-  for (const [[g, o], m] of [[sculptHead(D).geometry(U), face], [sculptBody(D, D.base || name).geometry(U), cloth]]) { const a = new THREE.SkinnedMesh(g, m), b = new THREE.SkinnedMesh(o, ink(.0085)); a.castShadow = a.receiveShadow = true; a.frustumCulled = b.frustumCulled = false; kid.root.add(a, b); all.push(a, b); }
+  for (const [[g, o], m] of [[sculptHead(D).geometry(U), face], [sculptBody(D, D.base || name).geometry(U), cloth]]) { const a = new THREE.SkinnedMesh(g, m), b = new THREE.SkinnedMesh(o, blownInk(kid, .0085)); a.castShadow = a.receiveShadow = true; a.frustumCulled = b.frustumCulled = false; kid.root.add(a, b); all.push(a, b); }
   kid.root.updateMatrixWorld(true); sk.calculateInverses(); for (const m of all) m.bind(sk, m.matrixWorld); J.head.scale.setScalar(D.head);
 }
