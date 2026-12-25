@@ -111,7 +111,7 @@ function castParty() { // who does what this time: never the same taunt twice in
   const rivals = s.players.filter(p => p.team !== s.scoredBy), field = rivals.filter(p => !p.role).sort((p, q) => dist(p, s.scorer) - dist(q, s.scorer)); s.cast = { a, b, field, keeper: rivals.find(p => p.role), wait: rivals.map(() => fr(.05, .3)), said: 0, sulk: pick1(['jongkok', 'pala', 'sepak']) };
 }
 function feelings(t, dt) { // t in real seconds since the goal
-  const s = state, C = s.cast, p = s.scorer, sd = Math.sign(s.gx) || 1, X = clamp(s.gx * .6, -9, 9), Z = 2.3, mine = s.players.filter(q => q.team === s.scoredBy), pal = mine.find(q => q !== p && !q.role), own = mine.find(q => q.role), busy = q => s.bike && s.bike.p === q, second = t > 3.7, T1 = 1.5;
+  const s = state, C = s.cast, p = s.scorer, sd = Math.sign(s.gx) || 1, X = clamp(s.gx * .62, -FX + 7, FX - 7), Z = 2.3, mine = s.players.filter(q => q.team === s.scoredBy), pal = mine.find(q => q !== p && !q.role), own = mine.find(q => q.role), busy = q => s.bike && s.bike.p === q, second = t > 3.7, T1 = 1.5;
   const lineNow = (n, f) => { if (C.said < n) { C.said = n; f(); } };
   if (!busy(p) && p.role !== 'keeper' || p === own) { if (t < T1) { as(p, 'plane'); strut(p, X, Z, 7.5, dt); } else { const there = p.set || strut(p, X, Z, 7, dt); if (there || t > 2.1) { p.set = true; p.vx = p.vz = 0; as(p, second ? C.b : C.a); if (p.anim !== 'siu' || p.at < .1 || p.at > .9) face2(p, X + sd * 2.6, Z + 5, dt, 6); } } }
   if (pal && !busy(pal)) { const x = X - sd * 1.75, z = Z - .35; if (!pal.set && !(pal.set = strut(pal, x, z, 7.6, dt) && t > 1)) as(pal, 'run'); else { pal.vx = pal.vz = 0; as(pal, t < 2.1 ? 'cheer' : second ? C.b : C.a === 'siu' ? 'joget' : C.a); face2(pal, X + sd * 2.4, Z + 5, dt); } }

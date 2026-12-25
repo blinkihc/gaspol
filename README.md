@@ -14,6 +14,8 @@ Game bola taman 2 lawan 2 di browser: anak-anak bergaya kartun, tendangan salto 
 
 Salto: tekan LAMBUNG, lalu TEMBAK saat bola turun.
 
+Lapangannya 44 x 25 meter dan terbuka: lewat garis samping bola melambat di rumput panjang dan boleh dikejar; lewat garis gawang jadi bola kiper.
+
 Semua angka permainan ada di `prototypes/gaspol/config.js`. Brief game ada di `design/game-brief.md`.
 Skill game development ada di `.claude/skills/`, dari [awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) (Apache-2.0) dan [Claude Code Game Studios](https://github.com/Donchitos/Claude-Code-Game-Studios) (MIT), serta [rea-games](https://github.com/erkamyaman/rea-games) (MIT).
 
@@ -23,7 +25,7 @@ Keempat anak dibentuk dengan kode di `prototypes/gaspol/kids3d.js`, dengan ukura
 
 ## Gerak dan kiper
 
-Gerak badan, sentuhan bola, ancang-ancang tendangan, dan kiper ada di `prototypes/gaspol/feel.js`; pose kiper, selebrasi, dan reaksi kebobolan ada di `moves.js`; angkanya di `config.js`. Jempol kiri dekat = lari biasa, didorong sampai lingkaran luar (atau tahan Shift) = ngebut: lebih cepat, tapi bola lebih jauh dari kaki dan belokan melebar. TONO dan DEWI adalah kiper bot dan tidak bisa dimainkan.
+Gerak badan, sentuhan bola, ancang-ancang tendangan, dan kiper ada di `prototypes/gaspol/feel.js`; pose kiper, selebrasi, dan reaksi kebobolan ada di `moves.js`; lapangan, kota, pohon, dan awan ada di `park.js`; angkanya di `config.js`. Jempol kiri dekat = lari biasa, didorong sampai lingkaran luar (atau tahan Shift) = ngebut: lebih cepat, tapi bola lebih jauh dari kaki dan belokan melebar. TONO dan DEWI adalah kiper bot dan tidak bisa dimainkan.
 
 ## REA: amati, tiru, modifikasi
 

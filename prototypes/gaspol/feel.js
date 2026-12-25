@@ -36,7 +36,7 @@ function runStep(p, dt) {
 }
 function ahead(p, T) { // where this kid will be in T seconds with the stick held as it is now
   const q = { x: p.x, z: p.z, vx: p.vx, vz: p.vz }, sp = topSpeed(p), n = Math.max(1, Math.round(T * 30)), h = T / n;
-  for (let i = 0; i < n; i++) { weigh(q, p.mx * sp, p.mz * sp, true, h); q.x += q.vx * h; q.z += q.vz * h; } q.x = clamp(q.x, -FX + .3, FX - .3); q.z = clamp(q.z, -FZ + .3, FZ - .3); return q;
+  for (let i = 0; i < n; i++) { weigh(q, p.mx * sp, p.mz * sp, true, h); q.x += q.vx * h; q.z += q.vz * h; } q.x = clamp(q.x, -FX + .3, FX - .3); q.z = clamp(q.z, -FZ - OUT + .4, FZ + OUT - .4); return q;
 }
 // A turn with the ball: the foot gets to it first, then ball, foot and body come round together. The far foot pushes it across; a sharp turn or a stop is done with the sole.
 const angle = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -70,12 +70,12 @@ function dribble(o, dt) {
     if (far > 1.25) { const q = 1 - Math.exp(-5 * dt); b.x += (o.x + hx * .6 - b.x) * q; b.z += (o.z + hz * .6 - b.z) * q; }
     if (far > 2.6) { b.owner = null; b.last = o; }
   }
-  o.tw += (foot - o.tw) * (1 - Math.exp(-(foot ? 34 : 18) * dt)); b.since += dt; b.vy = 0; b.z = clamp(b.z, -FZ + .2, FZ - .2);
+  o.tw += (foot - o.tw) * (1 - Math.exp(-(foot ? 34 : 18) * dt)); b.since += dt; b.vy = 0; b.z = clamp(b.z, -FZ - OUT, FZ + OUT);
   if (Math.abs(b.x) > FX - .2) { if (state.phase === 'play' && Math.abs(b.z) < GZ - .15 && b.x * dirOf(o.team) > 0) { if (Math.abs(b.x) > FX) { b.owner = null; b.last = o; return goal(o.team); } } else b.x = clamp(b.x, -FX + .2, FX - .2); }
 }
 function meet(p, sp = topSpeed(p)) { // the first place where this kid can reach the rolling ball
   const b = state.ball, c = b.passTo ? .25 : .75; let x = b.x, z = b.z;
-  for (let t = 0; t < 1.5; t += .05) { const k = (1 - Math.exp(-c * t)) / c; x = clamp(b.x + b.vx * k, -FX + .3, FX - .3); z = clamp(b.z + b.vz * k, -FZ + .3, FZ - .3); if (len(x - p.x, z - p.z) - .35 <= sp * .92 * t) break; }
+  for (let t = 0; t < 1.5; t += .05) { const k = (1 - Math.exp(-c * t)) / c; x = clamp(b.x + b.vx * k, -FX + .3, FX - .3); z = clamp(b.z + b.vz * k, -FZ - OUT, FZ + OUT); if (len(x - p.x, z - p.z) - .35 <= sp * .92 * t) break; }
   return { x, z };
 }
 // A kick starts with the leg going back; the ball leaves when the foot arrives.
@@ -95,8 +95,8 @@ function openMate(p) { // the field kid with the most room and a clear line
 }
 function keep(p, dt) {
   const s = state, b = s.ball, d = dirOf(p.team), line = -d * FX, k = b.shot, x0 = Math.abs(b.x - line); p.run = false;
-  if (b.owner === p) { p.mx = p.mz = 0; p.think -= dt; if (p.act) return; if (p.anim === 'hold') { const m = openMate(p); turn(p, Math.atan2(m.x - p.x, m.z - p.z), 4, dt); } if (p.think <= 0) begin(p, dist(p, openMate(p)) > 11 ? 'lob' : 'pass', 0, 0); return; }
-  if (p.anim === 'dive') return;
+  if (b.owner === p) { p.mx = p.mz = 0; p.think -= dt; if (p.act) return; if (p.anim === 'hold') { const m = openMate(p); turn(p, Math.atan2(m.x - p.x, m.z - p.z), 4, dt); } if (p.think <= 0) begin(p, dist(p, openMate(p)) > 13 ? 'lob' : 'pass', 0, 0); return; }
+  if (p.anim === 'dive') return; if (s.out) { goToExact(p, line + d * .9, 0); return; }
   if (k && k.team !== p.team) {
     if (p.seen !== k) { p.seen = k; p.react = (k.kind === 'shot' ? tune.keep_react : tune.keep_react_bike) * (.85 + rng() * .4); }
     const t = (p.x - b.x) / (b.vx || .01); if ((k.age || 0) < p.react || t < 0) return; const z = b.z + b.vz * t, gap = z - p.z;
