@@ -25,7 +25,7 @@ Keempat anak dibentuk dengan kode di `prototypes/gaspol/kids3d.js`, dengan ukura
 
 ## Gerak dan kiper
 
-Gerak badan, sentuhan bola, ancang-ancang tendangan, dan kiper ada di `prototypes/gaspol/feel.js`; pose kiper, selebrasi, dan reaksi kebobolan ada di `moves.js`; lapangan, kota, dan lampu ada di `park.js`; lukisan kota di belakangnya `backdrop.js`; RAKA dibentuk di Blender lewat `blender/raka.py` (hasilnya `raka.js`, jalankan ulang dengan `pip install bpy==5.1.2 scikit-image`); angkanya di `config.js`. Jempol kiri dekat = lari biasa, didorong sampai lingkaran luar (atau tahan Shift) = ngebut: lebih cepat, tapi bola lebih jauh dari kaki dan belokan melebar. TONO dan DEWI adalah kiper bot dan tidak bisa dimainkan.
+Gerak badan, sentuhan bola, ancang-ancang tendangan, dan kiper ada di `prototypes/gaspol/feel.js`; pose kiper, selebrasi, dan reaksi kebobolan ada di `moves.js`; lapangan, kota, dan lampu ada di `park.js`; lukisan kota di belakangnya `backdrop.js`; semua anak dan kiper dibentuk di Blender lewat `blender/kids.py NAMA` (hasilnya di `models/`, perlu `pip install bpy==5.1.2 scikit-image`); angkanya di `config.js`. Jempol kiri dekat = lari biasa, didorong sampai lingkaran luar (atau tahan Shift) = ngebut: lebih cepat, tapi bola lebih jauh dari kaki dan belokan melebar. TONO dan DEWI adalah kiper bot dan tidak bisa dimainkan.
 
 ## REA: amati, tiru, modifikasi
 
