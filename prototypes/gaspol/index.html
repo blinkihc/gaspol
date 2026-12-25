@@ -20,9 +20,8 @@
 <canvas id="game"></canvas>
 <script src="vendor/three.js"></script>
 <script src="config.js"></script>
-<script src="kids/raka.js"></script>
-<script src="kids/sari.js"></script>
 <script src="world.js"></script>
+<script src="kids3d.js"></script>
 <script>
 'use strict';
 // ---- Built to be checked ----------------------------------------------------------------
@@ -458,7 +457,7 @@ window.game = {
 };
 fit(); reset(); scene = params.get('scene') || 'title'; if (scenes[scene].enter) scenes[scene].enter(); setDay(0);
 if (params.get('day')) { state.dayPick = state.day = Number(params.get('day')); }
-Promise.all([...sheetsLoading, document.fonts ? document.fonts.load(`40px Bangers`).catch(() => {}) : 0]).then(() => { // painted kids and the font first
+Promise.all([document.fonts ? document.fonts.load(`40px Bangers`).catch(() => {}) : 0]).then(() => { // painted kids and the font first
   last = clock.now(); if (params.get('manual') === '1') drawFrame(); else { requestAnimationFrame(frame); setInterval(timer, 50); }
 });
 </script>
