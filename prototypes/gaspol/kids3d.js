@@ -20,6 +20,7 @@ const SHEETS = {
 SHEETS.TONO = { ...SHEETS.RAKA, base: 'RAKA', tall: 1.9, hair: '#9a5b2e', skin: '#f0ad7c', skinD: '#cb8056', shirt: '#ffc928', shirtD: '#d99f12', trim: '#4a2f63', shorts: '#33313f', stripe: '#5b586b', sock: '#ffc928', sockD: '#d99f12', shoe: '#3a3644', sole: '#ece5dc', mark: '#ffc928', toe: '#3a3644', glove: '#f7f3ea' };
 SHEETS.DEWI = { ...SHEETS.SARI, base: 'SARI', tall: 1.78, hair: '#a8432c', skin: '#d98a58', skinD: '#ad6238', shirt: '#9a6bf0', shirtD: '#7446c4', trim: '#f4eeec', shorts: '#2b2947', stripe: '#565089', sock: '#9a6bf0', sockD: '#7446c4', shoe: '#f4eeec', sole: '#c9b9a6', mark: '#9a6bf0', toe: '#f4eeec', glove: '#ffd84a' };
 const BONE = { body: 0, head: 1, armL: 2, foreL: 3, armR: 4, foreR: 5, legL: 6, shinL: 7, legR: 8, shinR: 9, footL: 10, footR: 11, tail: 12, chest: 13 };
+const OLDKIDS = /oldkids/.test(location.search); // ?oldkids=1 shows the kids as they were, for side by side pictures
 const ss = (a, b, x) => smooth((x - a) / (b - a));
 // A value read off a list of [at, value] pairs, eased between them.
 function along(list, x) { let i = 0; while (i < list.length - 2 && x > list[i + 1][0]) i++; const [a, b] = [list[i], list[i + 1]], at = n => list[clamp(n, 0, list.length - 1)][1], k = clamp((x - a[0]) / (b[0] - a[0]), 0, 1), m1 = (b[1] - at(i - 1)) / 2, m2 = (at(i + 2) - a[1]) / 2, k2 = k * k, k3 = k2 * k; return a[1] * (2 * k3 - 3 * k2 + 1) + m1 * (k3 - 2 * k2 + k) + b[1] * (-2 * k3 + 3 * k2) + m2 * (k3 - k2); }
@@ -139,6 +140,21 @@ function drawShirt(D) {
   x.fillStyle = '#fff'; x.fillRect(P - 16, 496, 16, 16); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 
+// Cloth for the modelled kids: shirt above, shorts below, front on the left, back on the right. Creases are cut-out shapes, like the sheet.
+function drawCloth(D) {
+  const c = document.createElement('canvas'), P = 1024; c.width = c.height = P; const x = c.getContext('2d'); x.lineCap = x.lineJoin = 'round';
+  const field = (col, sx, sy, y0, h, wd, f) => { for (const back of [0, 1]) { x.save(); x.beginPath(); x.rect(back * 512, sy, 512, 512); x.clip(); x.fillStyle = col; x.fillRect(back * 512, sy, 512, 512); x.translate(back * 512 + 256, sy + 512); x.scale(500 / (2 * wd), -512 / h); x.translate(0, -y0); f(back); x.restore(); } };
+  const crease = (col, a, b, w) => { const [x0, y0, x1, y1, bx, by] = [...a, ...b]; x.beginPath(); x.moveTo(x0, y0); x.quadraticCurveTo(bx, by, x1, y1); x.quadraticCurveTo(bx + w * .35, by - w * 1.5, x0, y0); x.fillStyle = col; x.fill(); }, thin = (col, w, ...p) => { x.beginPath(); x.moveTo(p[0], p[1]); x.quadraticCurveTo(...p.slice(2)); x.lineWidth = w; x.strokeStyle = col; x.stroke(); };
+  field(D.shirt, 0, 0, D.hem - 6, 252, D.hemW * 1.08, back => { const S = D.shirtD, h = D.hem;
+    if (!back) { crease(S, [-70, h + 74, -20, h + 40], [-52, h + 50], 11); crease(S, [-68, h + 48, -34, h + 26], [-54, h + 34], 7); crease(S, [66, h + 82, 14, h + 26], [48, h + 42], 13); crease(S, [68, h + 50, 38, h + 22], [58, h + 32], 7); crease(S, [-62, h + 146, -36, h + 116], [-54, h + 128], 7); crease(S, [62, h + 152, 34, h + 128], [52, h + 134], 8); crease(S, [60, h + 128, 44, h + 112], [54, h + 116], 5); }
+    else { crease(S, [-58, h + 142, 6, h + 74], [-20, h + 96], 13); crease(S, [66, h + 66, 14, h + 30], [44, h + 40], 11); crease(S, [-66, h + 62, -30, h + 30], [-52, h + 40], 9); crease(S, [62, h + 100, 36, h + 78], [54, h + 84], 7); }
+    for (const s of [-1, 1]) thin(S, 1.3, s * 47, h + 232, s * 60, h + 190, s * 64, h + 146); thin(S, 1.3, -90, h + 8.5, 0, h + 7, 90, h + 8.5); });
+  field(D.shorts, 0, 512, 290, 164, 104, back => { const S = '#' + new C3(D.shorts).multiplyScalar(.56).getHexString(), g = D.shortHem;
+    crease(S, [8, g + 88, 40, g + 30], [14, g + 56], 9); crease(S, [-8, g + 88, -40, g + 30], [-14, g + 56], 9); crease(S, [14, g + 100, 58, g + 84], [36, g + 86], 6); crease(S, [-14, g + 100, -58, g + 84], [-36, g + 86], 6); if (back) { crease(S, [70, g + 60, 40, g + 22], [60, g + 36], 8); crease(S, [-70, g + 60, -40, g + 22], [-60, g + 36], 8); }
+    thin(S, 1.5, 0, g + 130, 1, g + 100, 0, g + 74); thin(S, 1.1, -100, g + 8, 0, g + 7, 100, g + 8); });
+  x.fillStyle = '#fff'; x.fillRect(P - 20, P - 20, 20, 20); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+
 // ---- Hair ------------------------------------------------------------------------------------------
 const HAIR = {
   // A close cap from a hairline up to the crown. line: [angle from the front, height]
@@ -240,6 +256,14 @@ function blow(kid, dt) { // dt in game time, so slow motion slows the cloth too
   for (let left = Math.min(dt, .05); left > 0; left -= .01) { const h = Math.min(left, .01); for (const k of ['x', 'y', 'z']) { kid.airV[k] += ((want[k] - kid.air.value[k]) * 150 - kid.airV[k] * 13) * h; kid.air.value[k] += kid.airV[k] * h; } }
   kid.airT.value += dt * (.5 + clamp(want.length() * 3, 0, .8));
 }
+// A kid modelled in Blender (blender/*.py writes the numbers): the same joints, arms lifted by `lift` degrees while the skin is tied on.
+function readModel(o, U) {
+  const raw = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer, g = new THREE.BufferGeometry(), A = THREE.BufferAttribute, F = THREE.Float32BufferAttribute;
+  g.setAttribute('position', new F(Float32Array.from(new Int16Array(raw(o.pos)), v => v / 32 * U), 3)); g.setAttribute('normal', new F(Float32Array.from(new Int8Array(raw(o.nor)), v => v / 127), 3)); g.setAttribute('color', new F(Float32Array.from(new Uint8Array(raw(o.col)), v => (v / 255) ** 2), 3));
+  g.setAttribute('uv', new A(new Uint16Array(raw(o.uv)), 2, true)); g.setAttribute('skinIndex', new A(new Uint8Array(raw(o.bi)), 4)); g.setAttribute('flap', new F(Float32Array.from(new Int8Array(raw(o.flap)), v => v / 100), 1));
+  const w = Float32Array.from(new Uint8Array(raw(o.bw))); for (let i = 0; i < w.length; i += 4) { const s = w[i] + w[i + 1] + w[i + 2] + w[i + 3]; for (let j = 0; j < 4; j++) w[i + j] /= s; } g.setAttribute('skinWeight', new F(w, 4)); g.setIndex(new A(new Uint16Array(raw(o.idx)), 1));
+  const l = new THREE.BufferGeometry(); for (const n of ['position', 'normal', 'skinIndex', 'skinWeight', 'flap']) l.setAttribute(n, g.attributes[n]); l.setIndex(new A(new Uint16Array(raw(o.lined)), 1)); return [g, l];
+}
 function buildKid(kid, name) {
   const D = SHEETS[name], U = D.tall / D.px, J = kid.J = {}, bones = [], at = {}, mk = (n, parent, x, y, z) => { const b = new THREE.Bone(), p = at[parent] || [0, 0, 0]; b.position.set((x - p[0]) * U, (y - p[1]) * U, (z - p[2]) * U); (parent ? J[parent] : kid.root).add(b); J[n] = b; at[n] = [x, y, z]; bones[BONE[n]] = b; };
   mk('body', '', 0, D.hip, 0); mk('chest', 'body', 0, lerp(D.hem, D.collar, .3), 0); mk('head', 'chest', 0, D.collar + 8, -2);
@@ -248,7 +272,8 @@ function buildKid(kid, name) {
   kid.body = J.torso = J.body; kid.hip = D.hip * U; kid.L1 = (D.hip - D.knee) * U; kid.L2 = D.knee * U; kid.ank = D.ankle * U; kid.belly = (D.deep + D.cz) * U; kid.grip = (D.wrist - D.elbow + 17 * D.limb[2] / 12 * (D.glove ? 1.5 : 1.12)) * U; kid.hipX = D.thigh[0] * U; kid.shoulderY = D.collar * U; wear(kid);
   const own = m => { m.customProgramCacheKey = () => 'kid'; m.onBeforeCompile = s => { blown(s, kid); s.uniforms.rimC = rimU; s.uniforms.rimK = rimK; s.fragmentShader = 'uniform vec3 rimC; uniform float rimK;\n' + s.fragmentShader.replace('#include <opaque_fragment>',
     'float fv = dot(normalize(vViewPosition), normalize(normal)); outgoingLight += (diffuseColor.rgb * 0.9 + vec3(0.42, 0.15, 0.05)) * rimC * rimK * smoothstep(0.66, 0.74, 1.0 - fv) * smoothstep(0.0, 0.06, fv) * clamp(normal.y * 0.8 + 0.35, 0.0, 1.0);\n#include <opaque_fragment>'); }; return m; }; kid.faces = {}; for (const m of ['calm', 'blink', 'happy', 'effort', 'sad', 'smug', 'melet']) kid.faces[m] = drawFace(D, m);
-  const face = kid.faceMat = own(new THREE.MeshToonMaterial({ gradientMap: kidRamp, map: kid.faces.calm })), cloth = own(new THREE.MeshToonMaterial({ gradientMap: kidRamp, map: drawShirt(D), vertexColors: true })), sk = new THREE.Skeleton(bones), all = [];
-  for (const [[g, o], m] of [[sculptHead(D).geometry(U), face], [sculptBody(D, D.base || name).geometry(U), cloth]]) { const a = new THREE.SkinnedMesh(g, m), b = new THREE.SkinnedMesh(o, blownInk(kid, .0085)); a.castShadow = a.receiveShadow = true; a.frustumCulled = b.frustumCulled = false; kid.root.add(a, b); all.push(a, b); }
-  kid.root.updateMatrixWorld(true); sk.calculateInverses(); for (const m of all) m.bind(sk, m.matrixWorld); J.head.scale.setScalar(D.head);
+  const face = kid.faceMat = own(new THREE.MeshToonMaterial({ gradientMap: kidRamp, map: kid.faces.calm })), cloth = own(new THREE.MeshToonMaterial({ gradientMap: kidRamp, map: !OLDKIDS && window.MODELS && MODELS[name] ? drawCloth(D) : drawShirt(D), vertexColors: true })), sk = new THREE.Skeleton(bones), all = [];
+  const model = !OLDKIDS && window.MODELS && MODELS[name], skins = model ? [readModel(model.head, U), readModel(model.body, U)] : [sculptHead(D).geometry(U), sculptBody(D, D.base || name).geometry(U)];
+  for (const [[g, o], m] of [[skins[0], face], [skins[1], cloth]]) { const a = new THREE.SkinnedMesh(g, m), b = new THREE.SkinnedMesh(o, blownInk(kid, .0085)); a.castShadow = true; a.receiveShadow = !(model && m === face); /* a clean face: no leaf or fringe shade on it */ a.frustumCulled = b.frustumCulled = false; kid.root.add(a, b); all.push(a, b); }
+  const lift = model ? model.lift * Math.PI / 180 : 0; J.armL.rotation.z = lift; J.armR.rotation.z = -lift; kid.root.updateMatrixWorld(true); sk.calculateInverses(); for (const m of all) m.bind(sk, m.matrixWorld); J.armL.rotation.z = J.armR.rotation.z = 0; J.head.scale.setScalar(D.head);
 }
