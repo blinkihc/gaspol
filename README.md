@@ -20,3 +20,7 @@ Skill game development ada di `.claude/skills/`, dari [awesome-gamedev-agent-ski
 ## Karakter
 
 Keempat anak dibentuk dengan kode di `prototypes/gaspol/kids3d.js`, dengan ukuran dari character sheet di `references/`. Warna, mata, alis, mulut, dan ukuran badan tiap anak ada di `SHEETS` di bagian atas file itu.
+
+## Gerak dan kiper
+
+Gerak badan, sentuhan bola, ancang-ancang tendangan, dan kiper ada di `prototypes/gaspol/feel.js`; angkanya di `config.js`. Jempol kiri dekat = lari biasa, didorong sampai lingkaran luar (atau tahan Shift) = ngebut: lebih cepat, tapi bola lebih jauh dari kaki dan belokan melebar. TONO dan DEWI adalah kiper bot dan tidak bisa dimainkan.

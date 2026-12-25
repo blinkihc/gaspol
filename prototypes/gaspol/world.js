@@ -83,6 +83,8 @@ const LOOKS = [
   { name: 'SARI', team: 0, skin: 0xc47e4e, hair: 0x6b2c22, style: 'tail', shoe: 0xffffff, size: 0.96 },
   { name: 'BIMA', team: 1, skin: 0x9a5c3a, hair: 0x241a2b, style: 'puff', shoe: 0xff7ab8, size: 1.05 },
   { name: 'LULU', team: 1, skin: 0xf0bd92, hair: 0xe0a43a, style: 'cap', shoe: 0xffd23f, size: 0.93 },
+  { name: 'TONO', team: 0, skin: 0xf0ad7c, hair: 0x9a5b2e, style: 'spiky', shoe: 0x3a3644, size: 1, role: 'keeper' }, // the keepers play by themselves
+  { name: 'DEWI', team: 1, skin: 0xd98a58, hair: 0xa8432c, style: 'tail', shoe: 0xf4eeec, size: 1, role: 'keeper' },
 ];
 function hairParts(k) {
   const h = k.hair, P = [];
@@ -175,13 +177,19 @@ class Kid {
   }
   keys(K, t) { let i = 0; while (i < K.length - 2 && t > K[i + 1][0]) i++; const f = smooth((t - K[i][0]) / (K[i + 1][0] - K[i][0])); return this.frame(K[i][1].map((v, n) => lerp(v, K[i + 1][1][n], f))); }
   pose(anim, t, speed, dt) {
-    if (this.faces) { this.blink -= dt; if (this.blink < -.12) this.blink = 2 + (this.ph * 7 % 3 + 3) % 3; const m = anim === 'cheer' || anim === 'plane' ? 'happy' : anim === 'kick' || anim === 'bike' || anim === 'slide' || anim === 'tumble' || anim === 'save' ? 'effort' : anim === 'sad' ? 'sad' : this.blink < 0 ? 'blink' : 'calm'; this.faceMat.map = this.faces[m]; }
+    if (this.faces) { this.blink -= dt; if (this.blink < -.12) this.blink = 2 + (this.ph * 7 % 3 + 3) % 3; const m = anim === 'cheer' || anim === 'plane' ? 'happy' : anim === 'kick' || anim === 'bike' || anim === 'slide' || anim === 'tumble' || anim === 'save' || anim === 'dive' ? 'effort' : anim === 'sad' ? 'sad' : this.blink < 0 ? 'blink' : 'calm'; this.faceMat.map = this.faces[m]; }
     if (this.J.tail && anim !== 'run') { const q = this.J.tail.rotation; q.x += ((anim === 'kick' ? .7 : anim === 'cheer' ? .5 + .5 * Math.sin(t * 10.4) : .15) - q.x) * .2; q.z *= .85; }
     const s = Math.sin, c = Math.cos;
     if (anim === 'run') {
-      this.ph += dt * (3 + speed * 1.75); const a = this.ph, r = clamp(speed / 6, 0, 1), A = 1.05 * r;
-      if (r < 0.08) { const b = s(this.ph * .8) * .02; this.set([b - .02, .05, 0, 0, 0, s(this.ph * .3) * .2, -.12, .2, .1, .12, .1, .22, -.5, .1, -.22, -.5, .07, -.07], .2); return; }
-this.set(this.stride(a, r), .6);
+      const M = this.m || { vf: speed, vs: 0, af: 0, as: 0, brake: 0, tap: 0, ready: 0, look: s(this.ph * .3) * .2 }, back = M.vf < -.4 ? -1 : 1, look = clamp(M.look, -1, 1) * (Math.abs(M.look) > 2.4 ? .3 : .8);
+      this.ph += dt * (3 + speed * 1.75) * back; const a = this.ph, r = clamp(speed / 6.6, 0, 1.12);
+      if (r < 0.08) { const b = s(this.ph * .8) * .02, q = M.ready; this.set([b - .02 - .055 * q, .05 + .2 * q, 0, 0, -.12 * q, look, -.12 - .5 * q, .2 + .6 * q, .1 - .4 * q, .12 + .65 * q, .1 - .3 * q, .22 + .3 * q, -.5, .1 - .3 * q, -.22 - .3 * q, -.5, .07 + .12 * q, -.07 - .12 * q], .2); return; }
+      const f = this.stride(a, r * lerp(.45, 1, clamp(Math.abs(M.vf) / speed, 0, 1)));
+      if (M.brake > .02) { const B = this.frame([-.3, 0, .85, .3, -.1, 1.05, -.6, .7, .5, .9, .25, .4]); for (let i = 0; i < 16; i++) f[i] = lerp(f[i], B[i] || 0, M.brake * .85); } // heel dug in, weight back
+      f[1] += clamp(M.af * .011, -.12, .26) - (back < 0 ? .2 : 0); f[3] = clamp(-M.as * .014, -.42, .42); f[5] = look; // the body leans into starts and turns, the eyes stay on the ball
+      const side = clamp(M.vs / 4, -1, 1); f[16] = .05 * M.ready + s(a) * .45 * side; f[17] = -.05 * M.ready - s(a) * .45 * side; f[0] -= .05 * M.ready;
+      if (M.tap > 0) { const n = f[6] < f[8] ? 6 : 8; f[n] -= .42 * M.tap; f[n + 1] *= 1 - .6 * M.tap; }
+      this.set(f, .55);
       if (this.J.tail) this.J.tail.rotation.set(lerp(this.J.tail.rotation.x, .75 * r + .22 * r * s(a * 2), .25), 0, s(a) * .2 * r); return;
     } else if (anim === 'kick') this.set(this.keys(KICK, t), .6);
 else if (anim === 'bike') { // leap, flip backwards, scissor over the head, land on both feet
@@ -191,6 +199,10 @@ else if (anim === 'bike') { // leap, flip backwards, scissor over the head, land
     } else if (anim === 'slide') this.set([-.36, -.95, .2, 0, .7, 0, -.5, .15, -.35, 2.1, .9, .6, -.2, .7, -.9, -.2], .4);
     else if (anim === 'trick') { this.ph += dt * 14; this.set([-.05, .15, t * 21, 0, 0, 0, s(this.ph) * .6, .5, -s(this.ph) * .6, .5, -.2, 1.2, -.4, -.2, -1.2, -.4], .7); if (t > .28) this.p[2] = 0; }
     else if (anim === 'tumble') this.set([-.4 + .2 * Math.abs(s(t * 7)), 1.4 + t * 1.5, 0, s(t * 9) * .4, .3, 0, -.9, 1.3, -.5, 1.2, -2.3, .5, -.5, -2.2, -.5, -.5], .35);
+    else if (anim === 'dive') { // off one foot, flat out, hands first, then up again
+      const up = smooth(t / .16) * (1 - smooth((t - .62) / .3)), q = this.side || 1; this.set([-.3 * smooth((t - .2) / .25) * up, .05, 0, -1.42 * q * up, -.15, 0, -.25 * up, .5 * up, .2 * up, .9 * up, -2.95 * up, .25, -.12, -2.95 * up, -.25, -.12, .2 * up, -.2 * up], .5);
+    } else if (anim === 'hold') this.set([-.03, .06, 0, 0, .1, 0, -.12, .2, .1, .15, -1.05, -.28, -.75, -1.05, .28, -.75], .35);
+    else if (anim === 'wobble') this.set([-.1, -.28, 0, s(t * 11) * .3, -.1, 0, -.7, .9, .35, .5, -1.1 + s(t * 16) * .6, 1.1, -.4, -1.1 - s(t * 16) * .6, -1.1, -.4, .3, -.3], .35); // wrong-footed
     else if (anim === 'save') this.set([.05, -.1, 0, s(t * 3) * .9 + .5, 0, 0, -.3, .9, .3, .4, -2.8, .2, -.1, -2.8, -.2, -.1], .45);
     else if (anim === 'cheer') { // jumping star, fists up
       const h = Math.abs(s(t * 5.2)); this.set([h * .5, -.15, s(t * 2.6) * .5, 0, -.35, 0, -.2 - h * .5, h * 1.5, h * .3, h * 1.5, -2.75, .35 + h * .35, -.2, -2.75, -.35 - h * .35, -.2, h * .3, -h * .3], .4);

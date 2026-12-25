@@ -16,6 +16,9 @@ const SHEETS = {
     chin: 573, skull: 732, eyeY: 632, W: 55, F: 70, B: 72, ear: [-8, 620, 17], eye: { x: 30, w: 13.5, h: 13.5, iris: '#33261f', lash: 1 }, brow: { y: 20, tilt: .42, t: 4.2, l: 14 }, mouth: { y: 596, w: 10.5, smile: -1 }, nose: 610,
     collar: 560, arm: 521, hem: 361, shortHem: 264, hip: 340, knee: 226, sock0: 187, ankle: 55, chest: 53, waist: 52, hemW: 66, deep: 43, cz: 6, shoulder: 54, sleeve: [25, 29, 50], elbow: 100, wrist: 155, limb: [15, 14, 10], thigh: [40, 25], calf: [47, 29], shank: [51, 19], shoeL: [-38, 94], shoeW: 32, neck: 19 },
 };
+// The two keepers: same clay, their own height, hair, kit and gloves.
+SHEETS.TONO = { ...SHEETS.RAKA, base: 'RAKA', tall: 1.9, hair: '#9a5b2e', skin: '#f0ad7c', skinD: '#cb8056', shirt: '#ffc928', shirtD: '#d99f12', trim: '#4a2f63', shorts: '#33313f', stripe: '#5b586b', sock: '#ffc928', sockD: '#d99f12', shoe: '#3a3644', sole: '#ece5dc', mark: '#ffc928', toe: '#3a3644', glove: '#f7f3ea' };
+SHEETS.DEWI = { ...SHEETS.SARI, base: 'SARI', tall: 1.78, hair: '#a8432c', skin: '#d98a58', skinD: '#ad6238', shirt: '#9a6bf0', shirtD: '#7446c4', trim: '#f4eeec', shorts: '#2b2947', stripe: '#565089', sock: '#9a6bf0', sockD: '#7446c4', shoe: '#f4eeec', sole: '#c9b9a6', mark: '#9a6bf0', toe: '#f4eeec', glove: '#ffd84a' };
 const BONE = { body: 0, head: 1, armL: 2, foreL: 3, armR: 4, foreR: 5, legL: 6, shinL: 7, legR: 8, shinR: 9, footL: 10, footR: 11, tail: 12 };
 const ss = (a, b, x) => smooth((x - a) / (b - a));
 // A value read off a list of [at, value] pairs, eased between them.
@@ -208,8 +211,8 @@ function sculptBody(D, name) {
     // sleeves, arms, hands: built hanging down from the shoulder
     const AR = B['arm' + n], FR = B['fore' + n], X0 = D.shoulder + D.sleeve[0] * .42, [r0, r1, sl] = D.sleeve, Y = d => D.arm - d, zA = D.cz * .3, elb = p => { const w = ss(D.elbow - 16, D.elbow + 16, D.arm - p[1]); return [[FR, w], [AR, 1 - w]]; }, G2 = (d, a, b, col, dx = 0) => ({ y: Y(d), x: s * (X0 + dx), z: zA, a, b, c: col });
     k.stack([G2(-r0 * .98, r0 * .1, r0 * .1, 0, -r0 * .5), G2(-r0 * .84, r0 * .5, r0 * .56, 0, -r0 * .36), G2(-r0 * .5, r0 * .84, r0 * .9, 0, -r0 * .14), G2(0, r0 * .98, r0 * 1.04), G2(sl * .6, lerp(r0, r1, .6), lerp(r0, r1, .6) * 1.04), G2(sl - 11, r1 * .98, r1 * 1.02), G2(sl - 11, r1 * 1.04, r1 * 1.08, D.trim), G2(sl, r1 * 1.06, r1 * 1.1, D.trim), G2(sl - 1, r1 * .9, r1 * .93, dark(D.shirtD)), G2(sl - 18, r1 * .76, r1 * .78, dark(D.shirtD))], { color: D.shirt, bone: p => { const w = ss(-r0 * .9, r0 * .6, D.arm - p[1]); return [[AR, w], [B.body, 1 - w]]; } }, 20);
-    const [a0, a1, a2] = D.limb, e = D.elbow, w = D.wrist, hs = a2 / 12 * 1.12; k.stack([G2(sl - 22, a0, a0), G2(sl + 4, a0, a0), G2(e - 10, a0 * .95, a0 * .95), G2(e + 6, a1, a1 * 1.04), G2(lerp(e, w, .45), a1 * .98, a1 * 1.02), G2(w - 4, a2, a2 * 1.1), G2(w + 8 * hs, a2 * .95, a2 * 1.15)], { color: D.skin, bone: elb }, 16);
-    const f = { color: D.skin, bone: FR }, hx = s * X0, P = (x, d, z) => [hx + s * x * hs, Y(w + d * hs), zA + z * hs]; k.ball(hx, Y(w + 17 * hs), zA, 9.5 * hs, 16 * hs, 14.5 * hs, f, 14);
+    const [a0, a1, a2] = D.limb, e = D.elbow, w = D.wrist, hs = a2 / 12 * (D.glove ? 1.5 : 1.12); k.stack([G2(sl - 22, a0, a0), G2(sl + 4, a0, a0), G2(e - 10, a0 * .95, a0 * .95), G2(e + 6, a1, a1 * 1.04), G2(lerp(e, w, .45), a1 * .98, a1 * 1.02), G2(w - 4, a2, a2 * 1.1), G2(w + 8 * hs, a2 * .95, a2 * 1.15)], { color: D.skin, bone: elb }, 16);
+    const f = { color: D.glove || D.skin, bone: FR }, hx = s * X0, P = (x, d, z) => [hx + s * x * hs, Y(w + d * hs), zA + z * hs]; k.ball(hx, Y(w + 17 * hs), zA, 9.5 * hs, 16 * hs, 14.5 * hs, f, 14);
     for (let i = 0; i < 4; i++) { const z = 10.5 - i * 7, l = [0, 2.5, 1.5, -2][i]; k.lock([P(2, 22, z), P(3.5, 33 + l, z * 1.02), P(-1.5, 41 + l, z), P(-8.5, 38 + l, z * .96)], [[0, 4.4 * hs], [.6, 4.3 * hs], [1, 3.2 * hs]], [[0, 4.4 * hs], [1, 3.6 * hs]], [1, 0, 0], f, 8, 8); }
     k.lock([P(-2, 8, 11), P(-5, 17, 17), P(-7, 27, 17.5)], [[0, 5 * hs], [.6, 4.7 * hs], [1, 3.2 * hs]], [[0, 5 * hs], [1, 3.4 * hs]], [1, 0, 0], f, 7, 8);
   }
@@ -221,11 +224,11 @@ function buildKid(kid, name) {
   const D = SHEETS[name], U = D.tall / D.px, J = kid.J = {}, bones = [], at = {}, mk = (n, parent, x, y, z) => { const b = new THREE.Bone(), p = at[parent] || [0, 0, 0]; b.position.set((x - p[0]) * U, (y - p[1]) * U, (z - p[2]) * U); (parent ? J[parent] : kid.root).add(b); J[n] = b; at[n] = [x, y, z]; bones[BONE[n]] = b; };
   mk('body', '', 0, D.hip, 0); mk('head', 'body', 0, D.collar + 8, -2);
   for (const [n, s] of [['L', 1], ['R', -1]]) { mk('arm' + n, 'body', s * (D.shoulder + D.sleeve[0] * .2), D.arm, D.cz * .3); mk('fore' + n, 'arm' + n, s * (D.shoulder + D.sleeve[0] * .42), D.arm - D.elbow, D.cz * .3); mk('leg' + n, 'body', s * D.thigh[0], D.hip, 0); mk('shin' + n, 'leg' + n, s * (D.thigh[0] + D.calf[0]) / 2, D.knee, 0); mk('foot' + n, 'shin' + n, s * D.shank[0], D.ankle, 0); }
-  mk('tail', 'head', 0, 652, -46); if (name !== 'SARI') J.tail = null;
+  mk('tail', 'head', 0, 652, -46); if ((D.base || name) !== 'SARI') J.tail = null;
   kid.body = J.torso = J.body; kid.hip = D.hip * U; kid.L1 = (D.hip - D.knee) * U; kid.L2 = D.knee * U;
   const own = m => { m.onBeforeCompile = s => { s.uniforms.rimC = rimU; s.uniforms.rimK = rimK; s.fragmentShader = 'uniform vec3 rimC; uniform float rimK;\n' + s.fragmentShader.replace('#include <opaque_fragment>',
     'float fv = dot(normalize(vViewPosition), normalize(normal)); outgoingLight += (diffuseColor.rgb * 0.9 + vec3(0.42, 0.15, 0.05)) * rimC * rimK * smoothstep(0.66, 0.74, 1.0 - fv) * smoothstep(0.0, 0.06, fv) * clamp(normal.y * 0.8 + 0.35, 0.0, 1.0);\n#include <opaque_fragment>'); }; return m; }; kid.faces = {}; for (const m of ['calm', 'blink', 'happy', 'effort', 'sad']) kid.faces[m] = drawFace(D, m);
   const face = kid.faceMat = own(new THREE.MeshToonMaterial({ gradientMap: kidRamp, map: kid.faces.calm })), cloth = own(new THREE.MeshToonMaterial({ gradientMap: kidRamp, map: drawShirt(D), vertexColors: true })), sk = new THREE.Skeleton(bones), all = [];
-  for (const [[g, o], m] of [[sculptHead(D).geometry(U), face], [sculptBody(D, name).geometry(U), cloth]]) { const a = new THREE.SkinnedMesh(g, m), b = new THREE.SkinnedMesh(o, ink(.0085)); a.castShadow = a.receiveShadow = true; a.frustumCulled = b.frustumCulled = false; kid.root.add(a, b); all.push(a, b); }
+  for (const [[g, o], m] of [[sculptHead(D).geometry(U), face], [sculptBody(D, D.base || name).geometry(U), cloth]]) { const a = new THREE.SkinnedMesh(g, m), b = new THREE.SkinnedMesh(o, ink(.0085)); a.castShadow = a.receiveShadow = true; a.frustumCulled = b.frustumCulled = false; kid.root.add(a, b); all.push(a, b); }
   kid.root.updateMatrixWorld(true); sk.calculateInverses(); for (const m of all) m.bind(sk, m.matrixWorld); J.head.scale.setScalar(D.head);
 }
