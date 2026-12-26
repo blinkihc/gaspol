@@ -14,6 +14,8 @@ Game bola taman 2 lawan 2 di browser: anak-anak bergaya kartun, tendangan salto 
 
 Salto: tekan LAMBUNG, lalu TEMBAK saat bola turun. GOCEK dan salto punya beberapa jurus yang dipilih game dari situasinya; aturannya ada di `design/skills.md`.
 
+Kamar Ganti (tombol di layar judul) memasang karakter buatanmu ke pemain: halamannya `kamar.html` dan `kamar/`, barangnya `manifest.js` dan `lemari/`, bajunya dijahit `wardrobe.js`, pilihan pemainnya `regu.js`. Bagian ini memuat file, jadi buka lewat server, misalnya `python3 -m http.server`.
+
 Lapangannya 44 x 25 meter dan terbuka: lewat garis samping bola melambat di rumput panjang dan boleh dikejar; lewat garis gawang jadi bola kiper.
 
 Semua angka permainan ada di `prototypes/gaspol/config.js`. Brief game ada di `design/game-brief.md`.

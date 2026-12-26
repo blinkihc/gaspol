@@ -35,3 +35,4 @@
   ships: true
 # kids3d.js: the four players are built in code; sizes, colours and poses follow references/*.png, generated with Gemini by the repo owner
 # world.js, feel.js, show.js: run cycle, pressing, tricks, curl and replay follow techniques observed in Tarkam (tarkam.awtian.com), rewritten for this skeleton; wind in shirts and hair follows Bicycle Kicks; none of their art, sound or names
+# manifest.js, wardrobe.js, kamar/, lemari/, latar/: from the artifact "Kamar Ganti Gaspol", version 1798275205-2c41; lemari/ was modelled there in Blender, latar/ are cuts of references/backdrop-day.webp and grass.webp

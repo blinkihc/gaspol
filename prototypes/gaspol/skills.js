@@ -120,8 +120,8 @@ function fool(p) { // who falls for it
 }
 
 // ---- Out of the air --------------------------------------------------------------------------------------------------------
-function measureVolleys() { // where each kid's own boot meets the ball, taken from the pose itself
-  kids.forEach(K => { K.strike = {}; const q = K.root.rotation.y, p = K.root.position.clone(); K.root.position.set(0, 0, 0); K.root.rotation.y = 0; K.side = 1;
+function measureVolleys(list = kids) { // where each kid's own boot meets the ball, taken from the pose itself
+  list.forEach(K => { K.strike = {}; const q = K.root.rotation.y, p = K.root.position.clone(); K.root.position.set(0, 0, 0); K.root.rotation.y = 0; K.side = 1;
     for (const n in VOLLEY) { const V = VOLLEY[n]; PLAY[n](K, V.hit / V.rate); K.root.updateMatrixWorld(true); const at = f => K.J['foot' + f].localToWorld(V.foot === 'both' ? new V3(0, .02, -.05) : new V3(0, -.06, .1)); K.strike[n] = V.foot === 'both' ? at('L').add(at('R')).multiplyScalar(.5) : at('R'); }
     K.root.position.copy(p); K.root.rotation.y = q; });
 }

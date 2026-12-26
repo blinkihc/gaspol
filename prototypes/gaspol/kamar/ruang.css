@@ -1,0 +1,16 @@
+/* The way back to the game, above the studio. */
+body { display: flex; flex-direction: column; }
+#app { flex: 1; height: auto; min-height: 0; width: 100%; }
+.pintu { flex: none; display: flex; justify-content: space-between; gap: 10px; padding: 7px 12px; background: var(--ink); }
+.pintu button { min-height: 44px; padding: 0 18px; border: 3px solid var(--cream); border-radius: 23px; font: 400 20px/1 var(--title); }
+.balik { background: var(--ink); color: var(--cream); }
+.pakai { background: var(--orange); color: #fff; }
+.pintu button:focus-visible { outline-color: var(--yellow); }
+.regu { position: fixed; z-index: 20; top: 64px; right: 12px; width: min(440px, calc(100% - 24px)); max-height: calc(100% - 80px); overflow: auto; padding: 16px; border: 3px solid var(--ink); border-radius: 22px 6px 22px 22px; background: var(--paper); box-shadow: 0 8px 0 #2a1a3e33; }
+.regu h2 { margin: 0 0 12px; overflow-wrap: anywhere; }
+.pemain { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.orang { width: 100%; min-height: 62px; padding: 8px 12px; border: 3px solid var(--ink); border-radius: 16px; background: var(--t); color: #fff; text-align: left; }
+.orang b { display: block; font: 400 24px/1.1 var(--title); paint-order: stroke; -webkit-text-stroke: 4px var(--ink); }
+.orang small { display: block; margin-top: 4px; padding: 2px 8px; border-radius: 9px; background: var(--ink); font-size: 13px; width: fit-content; max-width: 100%; overflow-wrap: anywhere; }
+.orang:disabled { opacity: .65; }
+.asli { min-height: 44px; margin-top: 2px; border: 0; background: none; font-weight: 800; text-decoration: underline; }

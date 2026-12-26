@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kamar Ganti</title>
+<link rel="stylesheet" href="assets/bangers.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap">
+<link rel="stylesheet" href="kamar/studio.css">
+<link rel="stylesheet" href="kamar/ruang.css">
+</head>
+<body>
+<nav class="pintu" aria-label="Game">
+  <button id="b-game" class="balik">Kembali ke game</button>
+  <button id="b-pasang" class="pakai" aria-expanded="false" aria-controls="regu">Pasang ke pemain</button>
+</nav>
+<section id="regu" class="regu" hidden aria-label="Pilih pemain"></section>
+<main id="app">
+  <section class="stage" aria-label="Panggung">
+    <canvas id="gl" tabindex="0" aria-label="Karakter 3D. Geser untuk memutar, cubit untuk memperbesar, ketuk bagian badan untuk menggantinya."></canvas>
+    <div class="load" id="load"><b>Buka kamar ganti…</b><i><u id="bar"></u></i><small id="loadt">Menyiapkan karakter</small></div>
+    <header class="top">
+      <h1>Kamar Ganti</h1>
+      <div class="tools">
+        <button id="b-undo" class="rnd" aria-label="Urungkan" title="Urungkan (Z)"><svg viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 0 12"/></svg></button>
+        <button id="b-redo" class="rnd" aria-label="Ulangi" title="Ulangi (Y)"><svg viewBox="0 0 24 24"><path d="m15 7 5 5-5 5M20 12H10a6 6 0 0 0 0 12"/></svg></button>
+        <button id="b-acak" class="rnd" aria-label="Acak" title="Acak (A)"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path class="d" d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"/></svg></button>
+        <button id="b-simpan" class="save">Simpan</button>
+      </div>
+    </header>
+    <div class="cams" id="cams" role="group" aria-label="Sudut pandang"></div>
+    <button id="b-luas" class="rnd luas" aria-label="Panggung penuh" title="Panggung penuh"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button id="b-jeda" class="rnd jeda" aria-label="Jeda gerakan" title="Jeda (spasi)"><svg viewBox="0 0 24 24"><path id="i-jeda" d="M8 5v14M16 5v14"/></svg></button>
+    <p class="toast" id="toast" role="status"></p>
+  </section>
+  <section class="kios" aria-label="Kios">
+    <nav class="awning" id="tabs" role="tablist" aria-label="Bagian studio"></nav>
+    <div class="body" id="body"></div>
+  </section>
+</main>
+<script src="vendor/three.js"></script>
+<script src="config.js"></script>
+<script src="world.js"></script>
+<script src="kids3d.js"></script>
+<script src="moves.js"></script>
+<script src="skills.js"></script>
+<script src="manifest.js"></script>
+<script src="wardrobe.js"></script>
+<script src="kamar/tokoh.js"></script>
+<script src="kamar/panggung.js"></script>
+<script src="kamar/ruang.js"></script>
+<script src="kamar/studio.js"></script>
+<script>RUANG.mulai();</script>
+</body>
+</html>

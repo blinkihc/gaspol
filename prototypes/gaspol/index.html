@@ -7,7 +7,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Gaspol</title>
-<meta name="claude:search" content="Gaspol is a 2v2 arcade soccer game in a sunny 3D park with cartoon, toon-shaded kids. Lob the ball to a teammate and time a slow-motion bicycle kick; the park turns from day to night during the match. Plays with a touch joystick and buttons, or a keyboard. Text is in Indonesian: game bola taman 2 lawan 2.">
+<meta name="claude:search" content="Gaspol is a 2v2 arcade soccer game in a sunny 3D park with cartoon, toon-shaded kids. Lob the ball to a teammate and time a slow-motion bicycle kick; the park turns from day to night during the match. A dressing room on the title screen puts your own characters on the players. Plays with a touch joystick and buttons, or a keyboard. Text is in Indonesian: game bola taman 2 lawan 2.">
 <link rel="stylesheet" href="assets/bangers.css">
 <style>
   html, body { margin: 0; height: 100%; background: #2f95ee; overflow: hidden; overscroll-behavior: none; }
@@ -30,6 +30,9 @@
 <script src="kids3d.js"></script>
 <script src="moves.js"></script>
 <script src="skills.js"></script>
+<script src="manifest.js"></script>
+<script src="wardrobe.js"></script>
+<script src="regu.js"></script>
 <script src="feel.js"></script>
 <script src="show.js"></script>
 <script>
@@ -90,10 +93,11 @@ function touchButtons() {
   ];
 }
 const topButtons = () => [{ code: 'KeyN', x: W - 44, y: 44, icon: 'day' }, { code: 'KeyM', x: W - 112, y: 44, icon: 'sound' }].concat(scene === 'play' || scene === 'pause' ? [{ code: 'KeyP', x: W - 180, y: 44, icon: 'pause' }] : []);
+const kamarButton = () => ({ x: W > H * 1.2 ? W * .29 : W / 2, y: H * .64 + 82, w: 236, h: 50 });
 const toHud = e => [e.clientX / innerWidth * W, e.clientY / innerHeight * H];
 addEventListener('pointerdown', e => {
   startAudio(); touch = e.pointerType !== 'mouse' || params.get('touch') === '1'; const [x, y] = toHud(e);
-  const t = topButtons().find(b => Math.hypot(b.x - x, b.y - y) < 34); if (t) { hit.add(t.code); return; }
+  const t = topButtons().find(b => Math.hypot(b.x - x, b.y - y) < 34); if (t) { hit.add(t.code); return; } if (scene === 'title') { const k = kamarButton(); if (Math.abs(x - k.x) < k.w / 2 + 8 && Math.abs(y - k.y) < k.h / 2 + 8) { hit.add('KeyG'); return; } }
   if (scene !== 'play') { hit.add('Enter'); return; }
   if (!touch) return;
   const b = touchButtons().find(b => Math.hypot(b.x - x, b.y - y) < b.r + 14);
@@ -143,7 +147,7 @@ function music(dt) { beatT += dt; if (beatT < .19) return; beatT -= .19; const i
 // ---- The match ------------------------------------------------------------------------------
 let scene, state, matches = 0;
 const dirOf = t => t ? -1 : 1, dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), len = Math.hypot;
-function makePlayer(i) { return { i, team: LOOKS[i].team, name: LOOKS[i].name, role: LOOKS[i].role || '', side: 1, seen: null, react: 0, x: 0, y: 0, z: 0, vx: 0, vz: 0, face: 0, anim: 'run', at: 0, stun: 0, noBall: 0, safe: 0, wait: 0, think: 0, poke: 0, mx: 0, mz: 0, act: null, px: 0, py: 0, pz: 0, pf: 0, dust: 0, sx: 0, sz: 0, ...blank() }; }
+function makePlayer(i) { return { i, team: LOOKS[i].team, name: REGU.sebut(LOOKS[i].name), role: LOOKS[i].role || '', side: 1, seen: null, react: 0, x: 0, y: 0, z: 0, vx: 0, vz: 0, face: 0, anim: 'run', at: 0, stun: 0, noBall: 0, safe: 0, wait: 0, think: 0, poke: 0, mx: 0, mz: 0, act: null, px: 0, py: 0, pz: 0, pf: 0, dust: 0, sx: 0, sz: 0, ...blank() }; }
 const sprinting = () => stick.run || down.has('ShiftLeft') || down.has('ShiftRight');
 function reset() {
   seed = (Number(params.get('seed')) || CONFIG.seed) + 7919 * matches++; // each rematch rolls differently; a fresh start repeats exactly
@@ -436,11 +440,11 @@ const scenes = {
   },
   title: {
     enter() { reset(); state.phase = 'title'; const at = [[1.7, 3.4, 'cheer', -.2], [4.2, 2.6, 'plane', -.35], [7, 1.5, 'cheer', -.5], [-9, -4, 'cheer', .4], [10.5, 0, 'cheer', -.6], [-13, -1, 'run', 1.2]]; state.players.forEach((p, i) => { const [x, z, a, f] = at[i]; Object.assign(p, { x, z, face: f, y: 0 }); p.px = x; p.pz = z; p.pf = f; setAnim(p, a); }); state.ball.x = state.ball.px = 2.9; state.ball.z = state.ball.pz = 4.6; cam.p.set(2, 3.2, 15); cam.l.set(-1.2, 2.5, 0); },
-    update() { stepCamera(); if (pressed('KeyN')) state.dayPick = nextDay(); state.day += ((state.dayPick ?? 0) - state.day) * .035; if (pressed('Enter') || pressed('Space')) { const d = state.dayPick; reset(); state.dayPick = d; if (d !== null) state.day = d; scene = 'play'; sfx.whistle(); cam.p.set(0, 9, 23); cam.l.set(0, 0, 0); } },
+    update() { stepCamera(); if (pressed('KeyG')) { hit.clear(); REGU.buka(); return; } if (pressed('KeyN')) state.dayPick = nextDay(); state.day += ((state.dayPick ?? 0) - state.day) * .035; if (pressed('Enter') || pressed('Space')) { const d = state.dayPick; reset(); state.dayPick = d; if (d !== null) state.day = d; scene = 'play'; sfx.whistle(); cam.p.set(0, 9, 23); cam.l.set(0, 0, 0); } },
     draw() {
       draw3D(); ctx.clearRect(0, 0, W, H); const wide = W > H * 1.2, x = wide ? W * .29 : W / 2, y = H * .27; ctx.save(); ctx.translate(x, y); ctx.rotate(-.07); const z = Math.min(1, W / 1150); ctx.scale(z, z);
       text('GASPOL', 9, 12, 220, '#2a1a3e', 'center', 34); text('GASPOL', 0, 0, 220, '#ffd23f', 'center', 34); text('GASPOL', 0, 0, 220, '#ff5a3c', 'center', 12, '#fff'); ctx.restore(); ctx.save(); ctx.translate(x, y + 128 * z); ctx.rotate(-.07); panel(-190, -26, 380, 52, 10, '#14b8b0'); text('BOLA TAMAN 2 LAWAN 2', 0, 2, 34, '#fff', 'center', 6); ctx.restore();
-      const k = 1 + Math.sin(cam.orbit * 4) * .025; ctx.save(); ctx.translate(x, H * .64); ctx.scale(k, k); panel(-150, -46, 300, 92, 22, '#ff5a3c', 6); text('MAIN', 0, 3, 68, '#fff', 'center', 10); ctx.restore(); keysCard(H - 116); topButtons().forEach(icon);
+      const k = 1 + Math.sin(cam.orbit * 4) * .025; ctx.save(); ctx.translate(x, H * .64); ctx.scale(k, k); panel(-150, -46, 300, 92, 22, '#ff5a3c', 6); text('MAIN', 0, 3, 68, '#fff', 'center', 10); ctx.restore(); { const b = kamarButton(); panel(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, 16, '#ffd23f', 5); text('KAMAR GANTI', b.x, b.y + 2, 34, '#2a1a3e'); } keysCard(H - 116); topButtons().forEach(icon);
     },
   },
   play: {
@@ -466,7 +470,8 @@ function nextDay() { const s = state; sfx.tick(); return s.dayPick === null ? (s
 function step() { if (pressed('KeyM')) { setMuted(!muted); hit.delete('KeyM'); } scenes[scene].update(STEP); if (state.word && scene !== 'pause') state.word.t += STEP; if (!(scene === 'play' && state.freeze > 0)) hit.clear(); } // a press during a held hit still counts
 let last, acc = 0, slowFrames = 0, frames = 0;
 function tick() {
-  const now = clock.now(), dt = now - last; acc += Math.min(dt, .25); last = now; while (acc >= STEP) { step(); acc -= STEP; } ALPHA = acc / STEP; drawFrame();
+  const now = clock.now(), dt = now - last; if (REGU.terbuka) { last = now; return; } // the match waits while the dressing room is open
+  acc += Math.min(dt, .25); last = now; while (acc >= STEP) { step(); acc -= STEP; } ALPHA = acc / STEP; drawFrame();
   if (!CHEAP && scene === 'play') { frames++; if (dt > .024) slowFrames++; if (frames >= 90) { if (slowFrames > 45) { if (quality > 1.05) { quality = Math.max(1, quality * .8); fit(); } else if (lawns[0] && lawns[0].count > 5000) lawns.forEach(m => { m.count >>= 1; }); else if (quality > .8) { quality = Math.max(.8, quality * .82); fit(); } } frames = slowFrames = 0; } } // a slow device draws fewer pixels
 }
 function drawFrame() { scenes[scene].draw(); }
@@ -478,7 +483,7 @@ window.game = {
 };
 fit(); reset(); scene = params.get('scene') || 'title'; if (scenes[scene].enter) scenes[scene].enter(); setDay(0);
 if (params.get('day')) { state.dayPick = state.day = Number(params.get('day')); }
-Promise.all([document.fonts ? document.fonts.load(`40px Bangers`).catch(() => {}) : 0]).then(() => { // painted kids and the font first
+Promise.all([document.fonts ? document.fonts.load(`40px Bangers`).catch(() => {}) : 0, REGU.siap()]).then(() => { // painted kids and the font first
   last = clock.now(); if (params.get('manual') === '1') drawFrame(); else { requestAnimationFrame(frame); setInterval(timer, 50); }
 });
 </script>
